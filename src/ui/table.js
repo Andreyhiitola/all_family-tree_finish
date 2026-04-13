@@ -41,6 +41,17 @@ window.renderPeopleTable = function renderPeopleTable(people) {
       openPersonProfile(person.id)
     }
     
+    // Кнопка "Показать в дереве"
+    const btnTree = document.createElement('button')
+    btnTree.className = 'btn btn-tree'
+    btnTree.innerHTML = '🌳'
+    btnTree.title = 'Показать в дереве'
+    btnTree.onclick = () => {
+      const tableModal = document.getElementById('data-table-modal')
+      if (tableModal) tableModal.style.display = 'none'
+      window.focusOnPerson?.(person.id)
+    }
+
     // Кнопка "Редактировать"
     const btnEdit = document.createElement('button')
     btnEdit.className = 'btn btn-edit'
@@ -74,6 +85,7 @@ window.renderPeopleTable = function renderPeopleTable(people) {
     }
     
     cellActions.appendChild(btnView)
+    cellActions.appendChild(btnTree)
     cellActions.appendChild(btnEdit)
     cellActions.appendChild(btnDelete)
   })

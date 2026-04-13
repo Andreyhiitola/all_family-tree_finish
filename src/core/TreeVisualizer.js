@@ -20,10 +20,9 @@ class TreeVisualizer {
     this.gSurnameLinks = this.gRoot.append('g').attr('class', 'surname-links')
     this.gNodes = this.gRoot.append('g').attr('class', 'nodes')
 
-    this.svg.call(
-      d3.zoom().scaleExtent([0.05, 3])
-        .on('zoom', e => this.gRoot.attr('transform', e.transform))
-    )
+    this.zoom = d3.zoom().scaleExtent([0.05, 3])
+      .on('zoom', e => this.gRoot.attr('transform', e.transform))
+    this.svg.call(this.zoom)
 
     this.surnameLinksVisible = false
     this.allTreesMode = false
@@ -243,6 +242,7 @@ class TreeVisualizer {
 
     const g = container.append('g')
       .attr('class', 'person-card')
+      .attr('data-person-id', person.id)
       .attr('transform', `translate(${offsetX},0)`)
       .style('cursor', 'pointer')
       .on('click', () => this.onNodeClick?.(person.id))
@@ -388,6 +388,39 @@ class TreeVisualizer {
       this.gSurnameLinks.selectAll('*').remove()
     }
     return this.surnameLinksVisible
+  }
+
+  focusOn(personId) {
+    const pos = this.personPositions.get(personId)
+    if (!pos) return false
+
+    const svgEl = this.svg.node()
+    const w = svgEl.clientWidth || this.width
+    const h = svgEl.clientHeight || this.height
+    const scale = 1.2
+
+    const transform = d3.zoomIdentity
+      .translate(w / 2 - pos.x * scale, h / 2 - pos.y * scale)
+      .scale(scale)
+
+    this.svg.transition().duration(750)
+      .call(this.zoom.transform, transform)
+
+    // Подсветить карточку
+    const group = this.svg.select(`[data-person-id="${personId}"]`)
+    if (!group.empty()) {
+      const rect = group.select('rect')
+      const origStroke = rect.attr('stroke')
+      const origWidth = rect.attr('stroke-width')
+      rect.attr('stroke', '#c9a96e').attr('stroke-width', '4')
+        .style('filter', 'drop-shadow(0 0 12px rgba(201,169,110,0.9))')
+      setTimeout(() => {
+        rect.attr('stroke', origStroke || '#fff').attr('stroke-width', origWidth || '3')
+          .style('filter', null)
+      }, 2500)
+    }
+
+    return true
   }
 }
 
