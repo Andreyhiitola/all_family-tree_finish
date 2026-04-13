@@ -47,6 +47,8 @@
       <input id="search" placeholder="🔍 Поиск...">
       <button id="btn-all-trees" class="btn btn-tree-view" title="Показать все деревья на одном холсте">🌿 Все деревья</button>
       <button id="btn-surname-links" class="btn btn-tree-view" title="Показать пунктирные связи между людьми с одинаковой фамилией">🔗 Связи по фамилии</button>
+      <button id="btn-export-svg" class="btn" title="Скачать дерево как SVG">📄 SVG</button>
+      <button id="btn-export-png" class="btn" title="Скачать дерево как PNG">🖼 PNG</button>
       <a href="map.html" class="btn" style="text-decoration:none" target="_blank">🗺 Карта</a>
       <button class="btn" onclick="document.getElementById('qr-modal').style.display='flex'" title="QR-код для установки на телефон">📱 QR</button>
     </div>
@@ -267,6 +269,7 @@
   <!-- Утилиты импорта/экспорта -->
   <script src="src/utils/importExcel.js?v=202602121459"></script>
   <script src="src/utils/exportExcel.js?v=202602121459"></script>
+  <script src="src/utils/exportTree.js?v=1"></script>
   <!-- UI -->
   <script src="src/auth.js?v=202602121459"></script>
   <script src="src/utils/notifications.js?v=202602121459"></script>

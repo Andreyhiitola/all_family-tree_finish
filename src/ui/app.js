@@ -326,6 +326,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   })
 
+  // Экспорт SVG / PNG
+  document.getElementById('btn-export-svg')?.addEventListener('click', () => {
+    const svgEl = document.getElementById('tree-svg')
+    const name = `family-tree-${new Date().toISOString().split('T')[0]}.svg`
+    exportTreeSVG(svgEl, name)
+  })
+
+  document.getElementById('btn-export-png')?.addEventListener('click', async () => {
+    const btn = document.getElementById('btn-export-png')
+    btn.disabled = true
+    btn.textContent = '⏳'
+    try {
+      const svgEl = document.getElementById('tree-svg')
+      const name = `family-tree-${new Date().toISOString().split('T')[0]}.png`
+      await exportTreePNG(svgEl, name)
+    } finally {
+      btn.disabled = false
+      btn.textContent = '🖼 PNG'
+    }
+  })
+
   document.getElementById('btn-all-trees')?.addEventListener('click', () => {
     const btn = document.getElementById('btn-all-trees')
     const isAllMode = btn.classList.toggle('active')
