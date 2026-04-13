@@ -288,6 +288,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 
   initModals(app)
+  initDropZones()
 
   // ==================== ОБРАБОТЧИКИ ====================
 

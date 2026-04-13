@@ -26,11 +26,15 @@ function fillPersonFormFromData(person) {
   setCoords('live',  liveEv)
   setCoords('death', deathEv)
   document.getElementById('form-biography').value = person?.biography || ''
+
+  // Аватар — скрытое поле + превью в drop-зоне
   document.getElementById('form-photo').value = person?.photo || ''
-  
-  // Галерея: массив URLs преобразуем в строку через запятую
+  _updateAvatarPreview(person?.photo || '')
+
+  // Галерея — скрытое поле + превью миниатюр
   const photos = person?.photos || []
-  document.getElementById('form-photos').value = photos.join(', ')
+  document.getElementById('form-photos').value = photos.join(',')
+  _renderGalleryPreviews(photos)
 
   const fatherSel = document.getElementById('form-father')
   const motherSel = document.getElementById('form-mother')
@@ -45,9 +49,8 @@ function readPersonFromForm() {
   const id = document.getElementById('form-id').value
   const photosText = document.getElementById('form-photos').value.trim()
   
-  // Разбиваем строку URLs на массив
-  const photosArray = photosText 
-    ? photosText.split(',').map(url => url.trim()).filter(url => url.length > 0)
+  const photosArray = photosText
+    ? photosText.split(',').map(url => url.trim()).filter(Boolean)
     : []
 
   return {
@@ -83,5 +86,133 @@ function readPersonFromForm() {
   }
 }
 
+// ── Drop-зона: аватар ────────────────────────────────────────────────────────
+
+function _updateAvatarPreview(src) {
+  const preview = document.getElementById('avatar-preview')
+  const hint    = document.querySelector('#avatar-drop-zone .drop-zone-hint')
+  if (!preview) return
+  if (src) {
+    preview.src = src
+    preview.style.display = 'block'
+    if (hint) hint.style.display = 'none'
+  } else {
+    preview.style.display = 'none'
+    if (hint) hint.style.display = ''
+  }
+}
+
+function _fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = e => resolve(e.target.result)
+    reader.onerror = reject
+    reader.readAsDataURL(file)
+  })
+}
+
+// ── Drop-зона: галерея ───────────────────────────────────────────────────────
+
+function _renderGalleryPreviews(urls) {
+  const list = document.getElementById('gallery-preview-list')
+  if (!list) return
+  list.innerHTML = ''
+  urls.forEach((url, i) => {
+    if (!url) return
+    const item = document.createElement('div')
+    item.className = 'gallery-preview-item'
+    item.innerHTML = `<img src="${url}"><button class="remove-photo" title="Удалить">×</button>`
+    item.querySelector('.remove-photo').addEventListener('click', () => {
+      const current = document.getElementById('form-photos').value
+        .split(',').map(s => s.trim()).filter(Boolean)
+      current.splice(i, 1)
+      document.getElementById('form-photos').value = current.join(',')
+      _renderGalleryPreviews(current)
+    })
+    list.appendChild(item)
+  })
+}
+
+function _addGalleryPhoto(base64) {
+  const input = document.getElementById('form-photos')
+  const current = input.value.split(',').map(s => s.trim()).filter(Boolean)
+  current.push(base64)
+  input.value = current.join(',')
+  _renderGalleryPreviews(current)
+}
+
+// ── Инициализация drop-зон (вызывается после DOMContentLoaded) ───────────────
+
+function initDropZones() {
+  // --- Аватар ---
+  const avatarZone  = document.getElementById('avatar-drop-zone')
+  const avatarInput = document.getElementById('avatar-file-input')
+
+  if (avatarZone && avatarInput) {
+    avatarZone.addEventListener('click', () => avatarInput.click())
+
+    avatarZone.addEventListener('dragover', e => {
+      e.preventDefault()
+      avatarZone.classList.add('drag-over')
+    })
+    avatarZone.addEventListener('dragleave', () => avatarZone.classList.remove('drag-over'))
+    avatarZone.addEventListener('drop', async e => {
+      e.preventDefault()
+      avatarZone.classList.remove('drag-over')
+      const file = e.dataTransfer.files[0]
+      if (file && file.type.startsWith('image/')) {
+        const b64 = await _fileToBase64(file)
+        document.getElementById('form-photo').value = b64
+        _updateAvatarPreview(b64)
+      }
+    })
+
+    avatarInput.addEventListener('change', async () => {
+      const file = avatarInput.files[0]
+      if (file) {
+        const b64 = await _fileToBase64(file)
+        document.getElementById('form-photo').value = b64
+        _updateAvatarPreview(b64)
+        avatarInput.value = ''
+      }
+    })
+  }
+
+  // --- Галерея ---
+  const galleryZone  = document.getElementById('gallery-drop-zone')
+  const galleryInput = document.getElementById('gallery-file-input')
+
+  if (galleryZone && galleryInput) {
+    galleryZone.addEventListener('click', () => galleryInput.click())
+
+    galleryZone.addEventListener('dragover', e => {
+      e.preventDefault()
+      galleryZone.classList.add('drag-over')
+    })
+    galleryZone.addEventListener('dragleave', () => galleryZone.classList.remove('drag-over'))
+    galleryZone.addEventListener('drop', async e => {
+      e.preventDefault()
+      galleryZone.classList.remove('drag-over')
+      for (const file of e.dataTransfer.files) {
+        if (file.type.startsWith('image/')) {
+          const b64 = await _fileToBase64(file)
+          _addGalleryPhoto(b64)
+        }
+      }
+    })
+
+    galleryInput.addEventListener('change', async () => {
+      for (const file of galleryInput.files) {
+        if (file.type.startsWith('image/')) {
+          const b64 = await _fileToBase64(file)
+          _addGalleryPhoto(b64)
+        }
+      }
+      galleryInput.value = ''
+    })
+  }
+}
+
 window.fillPersonFormFromData = fillPersonFormFromData
 window.readPersonFromForm = readPersonFromForm
+window.initDropZones = initDropZones

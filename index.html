@@ -168,26 +168,28 @@
 
         <!-- Фото и биография -->
         <div class="form-row">
-          <label>Аватар (имя файла или URL):</label>
-          <input type="text" id="form-photo" placeholder="1.jpg или https://example.com/photo.jpg">
-          <small style="color:#666; font-size:11px;">
-            Поместите файл в photos/avatars/ и укажите только имя: 1.jpg<br>
-            Или укажите полный URL: https://example.com/photo.jpg
-          </small>
+          <label>Аватар</label>
+          <div id="avatar-drop-zone" class="drop-zone">
+            <img id="avatar-preview" class="drop-zone-preview" style="display:none">
+            <span class="drop-zone-hint">Перетащите фото или <u>выберите файл</u></span>
+            <input type="file" id="avatar-file-input" accept="image/*" style="display:none">
+          </div>
+          <input type="hidden" id="form-photo">
         </div>
-        
+
         <div class="form-row">
           <label>Биография:</label>
           <textarea id="form-biography" rows="4" placeholder="Расскажите о человеке..."></textarea>
         </div>
 
         <div class="form-row">
-          <label>Галерея фото (через запятую):</label>
-          <textarea id="form-photos" rows="2" placeholder="1-1.jpg, 1-2.jpg или https://example.com/1.jpg"></textarea>
-          <small style="color:#666; font-size:11px;">
-            Поместите файлы в photos/gallery/ и укажите имена через запятую: 1-1.jpg, 1-2.jpg<br>
-            Или укажите полные URL через запятую
-          </small>
+          <label>Галерея фото</label>
+          <div id="gallery-drop-zone" class="drop-zone drop-zone-gallery">
+            <span class="drop-zone-hint">Перетащите фото или <u>выберите файлы</u></span>
+            <input type="file" id="gallery-file-input" accept="image/*" multiple style="display:none">
+          </div>
+          <div id="gallery-preview-list" class="gallery-preview-list"></div>
+          <input type="hidden" id="form-photos">
         </div>
 
         <div class="form-buttons">
