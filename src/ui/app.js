@@ -292,6 +292,40 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ==================== ОБРАБОТЧИКИ ====================
 
   // Кнопка "Все деревья"
+  // ── Геокодинг кнопки в форме ─────────────────────────────────────────────
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.btn-geocode')
+    if (!btn) return
+    const prefix = btn.dataset.target  // 'birth' | 'live' | 'death'
+    const placeInput = document.getElementById(`form-${prefix}Place`)
+    const query = placeInput?.value.trim()
+    if (!query) return
+
+    btn.classList.add('loading')
+    btn.textContent = '⏳'
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=1`
+      const res = await fetch(url, { headers: { 'Accept-Language': 'ru' } })
+      const data = await res.json()
+      if (data.length) {
+        document.getElementById(`form-${prefix}Lat`).value = parseFloat(data[0].lat).toFixed(5)
+        document.getElementById(`form-${prefix}Lng`).value = parseFloat(data[0].lon).toFixed(5)
+        btn.textContent = '✅'
+        setTimeout(() => { btn.textContent = '📍' }, 2000)
+      } else {
+        btn.textContent = '❓'
+        setTimeout(() => { btn.textContent = '📍' }, 2000)
+        showNotification(`Место не найдено: ${query}`, 'warning')
+      }
+    } catch {
+      btn.textContent = '❌'
+      setTimeout(() => { btn.textContent = '📍' }, 2000)
+      showNotification('Ошибка геокодинга', 'error')
+    } finally {
+      btn.classList.remove('loading')
+    }
+  })
+
   document.getElementById('btn-all-trees')?.addEventListener('click', () => {
     const btn = document.getElementById('btn-all-trees')
     const isAllMode = btn.classList.toggle('active')

@@ -367,17 +367,18 @@ function buildMarkers() {
     if (person.events && person.events.length) {
       person.events.forEach(ev => {
         if (ev.place && (ev.type === 'birth' || ev.type === 'live' || ev.type === 'death')) {
-          events.push({ place: ev.place, layer: ev.type })
+          events.push({ place: ev.place, layer: ev.type, lat: ev.lat, lng: ev.lng })
         }
       })
     } else {
       if (person.birthPlace) events.push({place: person.birthPlace, layer: 'birth'})
       if (person.deathDate && person.birthPlace) events.push({place: person.birthPlace, layer: 'death'})
     }
-    events.forEach(({place,layer}) => {
-      const coords = resolveCoords(place)
+    events.forEach(({place, layer, lat, lng}) => {
+      // Приоритет: сохранённые координаты → словарь
+      let coords = (lat != null && lng != null) ? [lat, lng] : resolveCoords(place)
       if (!coords) return
-      const key = coords.join(',') + '_' + layer
+      const key = coords[0].toFixed(3) + ',' + coords[1].toFixed(3) + '_' + layer
       if (!places[key]) places[key] = {lat:coords[0],lon:coords[1],label:place,layer,people:[]}
       places[key].people.push(person)
     })

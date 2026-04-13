@@ -15,6 +15,16 @@ function fillPersonFormFromData(person) {
     document.getElementById('form-livePlace').value = liveEv?.place || ''
   if (document.getElementById('form-deathPlace'))
     document.getElementById('form-deathPlace').value = deathEv?.place || ''
+  // lat/lng из событий
+  const setCoords = (prefix, ev) => {
+    const lat = document.getElementById(`form-${prefix}Lat`)
+    const lng = document.getElementById(`form-${prefix}Lng`)
+    if (lat) lat.value = ev?.lat ?? ''
+    if (lng) lng.value = ev?.lng ?? ''
+  }
+  setCoords('birth', birthEv)
+  setCoords('live',  liveEv)
+  setCoords('death', deathEv)
   document.getElementById('form-biography').value = person?.biography || ''
   document.getElementById('form-photo').value = person?.photo || ''
   
@@ -51,12 +61,17 @@ function readPersonFromForm() {
     birthPlace: document.getElementById('form-birthPlace').value.trim(),
     events: (() => {
       const evs = []
+      const getCoords = (prefix) => {
+        const lat = parseFloat(document.getElementById(`form-${prefix}Lat`)?.value)
+        const lng = parseFloat(document.getElementById(`form-${prefix}Lng`)?.value)
+        return isNaN(lat) || isNaN(lng) ? {} : { lat, lng }
+      }
       const bp = document.getElementById('form-birthPlace')?.value.trim()
       const lp = document.getElementById('form-livePlace')?.value.trim()
       const dp = document.getElementById('form-deathPlace')?.value.trim()
-      if (bp) evs.push({ type: 'birth', place: bp, date: document.getElementById('form-birthDate')?.value || '' })
-      if (lp) evs.push({ type: 'live',  place: lp, date: '' })
-      if (dp) evs.push({ type: 'death', place: dp, date: document.getElementById('form-deathDate')?.value || '' })
+      if (bp) evs.push({ type: 'birth', place: bp, date: document.getElementById('form-birthDate')?.value || '', ...getCoords('birth') })
+      if (lp) evs.push({ type: 'live',  place: lp, date: '', ...getCoords('live') })
+      if (dp) evs.push({ type: 'death', place: dp, date: document.getElementById('form-deathDate')?.value || '', ...getCoords('death') })
       return evs
     })(),
     biography: document.getElementById('form-biography').value.trim(),

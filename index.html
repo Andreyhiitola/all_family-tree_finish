@@ -124,15 +124,30 @@
         </div>
         <div class="form-row">
           <label>Место рождения:</label>
-          <input type="text" id="form-birthPlace">
+          <div class="place-input-wrap">
+            <input type="text" id="form-birthPlace">
+            <button type="button" class="btn-geocode" data-target="birth" title="Определить координаты">📍</button>
+          </div>
+          <input type="hidden" id="form-birthLat">
+          <input type="hidden" id="form-birthLng">
         </div>
         <div class="form-row">
           <label>Место проживания:</label>
-          <input type="text" id="form-livePlace" placeholder="Город где жил/живёт">
+          <div class="place-input-wrap">
+            <input type="text" id="form-livePlace" placeholder="Город где жил/живёт">
+            <button type="button" class="btn-geocode" data-target="live" title="Определить координаты">📍</button>
+          </div>
+          <input type="hidden" id="form-liveLat">
+          <input type="hidden" id="form-liveLng">
         </div>
         <div class="form-row">
           <label>Место смерти:</label>
-          <input type="text" id="form-deathPlace" placeholder="Город где умер">
+          <div class="place-input-wrap">
+            <input type="text" id="form-deathPlace" placeholder="Город где умер">
+            <button type="button" class="btn-geocode" data-target="death" title="Определить координаты">📍</button>
+          </div>
+          <input type="hidden" id="form-deathLat">
+          <input type="hidden" id="form-deathLng">
         </div>
         
         <!-- Связи -->
