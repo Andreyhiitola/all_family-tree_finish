@@ -35,6 +35,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       currentRootId = id
       treeViz.render(currentRootId)
       updatePersonInfo(id)
+      document.getElementById('btn-all-trees')?.classList.remove('active')
     }
   })
   const treeViz = window.treeViz
@@ -52,7 +53,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       currentRootId = dataManager.getPeople()[0].id
     }
     
-    if (currentRootId != null) {
+    if (treeViz.allTreesMode) {
+      treeViz.renderAll()
+    } else if (currentRootId != null) {
       treeViz.render(currentRootId)
     }
     
@@ -339,18 +342,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   })
 
   const searchInput = document.getElementById('search')
-  const people = dataManager.getPeople()
-  
+
   searchInput.addEventListener('input', (e) => {
     const query = e.target.value.trim().toLowerCase()
     if (!query) return
-    const p = people.find(person =>
+    const p = dataManager.getPeople().find(person =>
       `${person.name} ${person.surname} ${person.middlename}`.toLowerCase().includes(query)
     )
     if (p) {
       currentRootId = p.id
       selectedPersonId = p.id
       treeViz.render(currentRootId)
+      document.getElementById('btn-all-trees')?.classList.remove('active')
       updatePersonInfo(p.id)
       showNotification(`Найдено: ${p.name} ${p.surname}`, 'success')
     }
