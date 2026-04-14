@@ -102,11 +102,28 @@ function _updateAvatarPreview(src) {
   }
 }
 
-function _fileToBase64(file) {
+// maxW/maxH — максимальные стороны, quality — 0..1 для JPEG
+function _compressImage(file, maxW, maxH, quality = 0.82) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
-    reader.onload = e => resolve(e.target.result)
     reader.onerror = reject
+    reader.onload = e => {
+      const img = new Image()
+      img.onerror = reject
+      img.onload = () => {
+        let { width, height } = img
+        const ratio = Math.min(maxW / width, maxH / height, 1) // не увеличиваем
+        width  = Math.round(width  * ratio)
+        height = Math.round(height * ratio)
+
+        const canvas = document.createElement('canvas')
+        canvas.width  = width
+        canvas.height = height
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height)
+        resolve(canvas.toDataURL('image/jpeg', quality))
+      }
+      img.src = e.target.result
+    }
     reader.readAsDataURL(file)
   })
 }
@@ -161,7 +178,7 @@ function initDropZones() {
       avatarZone.classList.remove('drag-over')
       const file = e.dataTransfer.files[0]
       if (file && file.type.startsWith('image/')) {
-        const b64 = await _fileToBase64(file)
+        const b64 = await _compressImage(file, 300, 300, 0.85)
         document.getElementById('form-photo').value = b64
         _updateAvatarPreview(b64)
       }
@@ -170,7 +187,7 @@ function initDropZones() {
     avatarInput.addEventListener('change', async () => {
       const file = avatarInput.files[0]
       if (file) {
-        const b64 = await _fileToBase64(file)
+        const b64 = await _compressImage(file, 300, 300, 0.85)
         document.getElementById('form-photo').value = b64
         _updateAvatarPreview(b64)
         avatarInput.value = ''
@@ -195,7 +212,7 @@ function initDropZones() {
       galleryZone.classList.remove('drag-over')
       for (const file of e.dataTransfer.files) {
         if (file.type.startsWith('image/')) {
-          const b64 = await _fileToBase64(file)
+          const b64 = await _compressImage(file, 800, 600, 0.82)
           _addGalleryPhoto(b64)
         }
       }
@@ -204,7 +221,7 @@ function initDropZones() {
     galleryInput.addEventListener('change', async () => {
       for (const file of galleryInput.files) {
         if (file.type.startsWith('image/')) {
-          const b64 = await _fileToBase64(file)
+          const b64 = await _compressImage(file, 800, 600, 0.82)
           _addGalleryPhoto(b64)
         }
       }

@@ -534,9 +534,13 @@ function guessCountry(place) {
 function focusPlace(lat, lon) {
   const [x,y] = worldToSvg(lat,lon)
   const wrap = document.getElementById('map-wrap')
+  const svgEl = document.getElementById('world-svg')
+  const r = svgEl.getBoundingClientRect()
+  const scaleX = r.width / SVG_W, scaleY = r.height / SVG_H
   transform.k = Math.max(transform.k, 4)
-  transform.x = wrap.clientWidth/2 - x*transform.k
-  transform.y = wrap.clientHeight/2 - y*transform.k
+  // x/y — SVG-единицы; переводим в экранные пиксели для хранения в transform
+  transform.x = wrap.clientWidth  / 2 - x * transform.k * scaleX
+  transform.y = wrap.clientHeight / 2 - y * transform.k * scaleY
   applyTransform()
   // На мобиле закрываем sidebar после выбора места
   if (window.innerWidth <= 768) {
@@ -605,7 +609,12 @@ mapWrap.addEventListener('touchmove', e => {
 mapWrap.addEventListener('touchend', () => { isDragging = false; lastTouchDist = null })
 
 function applyTransform() {
-  document.getElementById('map-g').setAttribute('transform', `translate(${transform.x},${transform.y}) scale(${transform.k})`)
+  const svgEl = document.getElementById('world-svg')
+  const r = svgEl.getBoundingClientRect()
+  const sx = r.width / SVG_W, sy = r.height / SVG_H
+  // transform.x/y хранятся в экранных пикселях; SVG ждёт значений в своих единицах
+  document.getElementById('map-g').setAttribute('transform',
+    `translate(${transform.x / sx},${transform.y / sy}) scale(${transform.k})`)
   requestAnimationFrame(syncMarkerOverlay)
 }
 
@@ -632,8 +641,8 @@ function syncMarkerOverlay() {
     const svg = document.getElementById('world-svg')
     const svgRect = svg.getBoundingClientRect()
     const scaleX = svgRect.width / 960, scaleY = svgRect.height / 500
-    const sx = ox * transform.k * scaleX + transform.x * scaleX
-    const sy = oy * transform.k * scaleY + transform.y * scaleY
+    const sx = ox * transform.k * scaleX + transform.x
+    const sy = oy * transform.k * scaleY + transform.y
     markerData.push({ el, ox, oy, sx, sy })
   })
 
