@@ -28,29 +28,66 @@
 </head>
 <body>
   <header class="app-header">
-    <h1>🌳 Семейное древо</h1>
-    <div class="header-controls">
-      <button class="btn" onclick="location.reload()" title="Перезагрузить данные из data/people.json">
-        🔄 Обновить
-      </button>
-      <button class="btn" onclick="clearCacheAndReload()" title="Очистить кэш и перезагрузить">🗑️ Кэш</button>
-      <button id="add-person" style="display: none;">➕ Добавить</button>
-      
+    <!-- LEFT: logo + root selector -->
+    <div class="header-left">
+      <h1>🌳 Семейное древо</h1>
       <select id="root-selector" title="Выберите корневую семью">
-        <option value="">🌳 Выберите корень...</option>
+        <option value="">Выберите корень...</option>
       </select>
-      <button id="export-excel">📤 Excel-export</button>
-      <button id="show-data-table">📋 Таблица</button>
-      
-      <button class="btn" onclick="window.exportJsonFile()">💾 Экспорт JSON</button>
-      
-      <input id="search" placeholder="🔍 Поиск...">
-      <button id="btn-all-trees" class="btn btn-tree-view" title="Показать все деревья на одном холсте">🌿 Все деревья</button>
-      <button id="btn-surname-links" class="btn btn-tree-view" title="Показать пунктирные связи между людьми с одинаковой фамилией">🔗 Связи по фамилии</button>
-      <button id="btn-export-svg" class="btn" title="Скачать дерево как SVG">📄 SVG</button>
-      <button id="btn-export-png" class="btn" title="Скачать дерево как PNG">🖼 PNG</button>
-      <a href="map.html" class="btn" style="text-decoration:none" target="_blank">🗺 Карта</a>
-      <button class="btn" onclick="document.getElementById('qr-modal').style.display='flex'" title="QR-код для установки на телефон">📱 QR</button>
+    </div>
+
+    <!-- CENTER: search -->
+    <div class="header-center">
+      <input id="search" placeholder="🔍 Поиск по имени...">
+    </div>
+
+    <!-- MOBILE: hamburger -->
+    <button id="mobile-menu-btn" title="Меню">⋯</button>
+
+    <!-- RIGHT: grouped dropdowns -->
+    <div class="header-right">
+
+      <!-- Виды -->
+      <div class="hdr-dropdown">
+        <button class="hdr-btn hdr-drop-trigger" title="Режимы отображения">⛶ Виды</button>
+        <div class="hdr-drop-menu">
+          <div class="hdr-drop-label">Режим отображения</div>
+          <button id="btn-all-trees" class="hdr-drop-item">🌿 Все деревья</button>
+          <button id="btn-surname-links" class="hdr-drop-item">🔗 Связи по фамилии</button>
+          <hr class="hdr-drop-divider">
+          <a href="map.html" class="hdr-drop-item" target="_blank">🗺 Карта семьи</a>
+        </div>
+      </div>
+
+      <!-- Экспорт -->
+      <div class="hdr-dropdown">
+        <button class="hdr-btn hdr-drop-trigger">📤 Экспорт</button>
+        <div class="hdr-drop-menu">
+          <div class="hdr-drop-label">Скачать как</div>
+          <button id="export-excel" class="hdr-drop-item">📊 Excel (.xlsx)</button>
+          <button class="hdr-drop-item" onclick="window.exportJsonFile()">💾 JSON</button>
+          <hr class="hdr-drop-divider">
+          <button id="btn-export-svg" class="hdr-drop-item">📄 SVG (вектор)</button>
+          <button id="btn-export-png" class="hdr-drop-item">🖼 PNG (изображение)</button>
+        </div>
+      </div>
+
+      <!-- Настройки -->
+      <div class="hdr-dropdown">
+        <button class="hdr-btn hdr-btn--icon hdr-drop-trigger" title="Настройки">⚙</button>
+        <div class="hdr-drop-menu">
+          <div class="hdr-drop-label">Данные</div>
+          <button id="show-data-table" class="hdr-drop-item">📋 Таблица данных</button>
+          <button id="add-person" class="hdr-drop-item" style="display:none">➕ Добавить персону</button>
+          <hr class="hdr-drop-divider">
+          <div class="hdr-drop-label">Система</div>
+          <button class="hdr-drop-item" onclick="location.reload()">🔄 Обновить данные</button>
+          <button class="hdr-drop-item" onclick="clearCacheAndReload()">🗑️ Очистить кэш</button>
+          <hr class="hdr-drop-divider">
+          <button class="hdr-drop-item" onclick="document.getElementById('qr-modal').style.display='flex'">📱 QR-код</button>
+        </div>
+      </div>
+
     </div>
   </header>
 
@@ -63,8 +100,7 @@
     </section>
 
     <aside class="info-panel">
-      <div class="info-placeholder">👆 Кликните по человеку</div>
-      <div class="person-details" style="display:none">
+<div class="person-details" style="display:none">
         <h2>
             <span data-field="name"></span> 
             <span data-field="surname"></span>
@@ -412,13 +448,89 @@
     }
   </script>
   <script>
-    // Регистрация Service Worker
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js')
           .then(reg => console.log('✅ SW зарегистрирован:', reg.scope))
           .catch(err => console.error('❌ SW ошибка:', err));
       });
+    }
+  </script>
+
+  <!-- MOBILE BOTTOM SHEET -->
+  <div id="mobile-backdrop"></div>
+  <div id="mobile-sheet">
+    <div class="sheet-handle"></div>
+
+    <div class="sheet-section">
+      <div class="sheet-label">Отображение</div>
+      <button class="sheet-item" onclick="document.getElementById('btn-all-trees').click()">🌿 Все деревья</button>
+      <button class="sheet-item" onclick="document.getElementById('btn-surname-links').click()">🔗 Связи по фамилии</button>
+      <a href="map.html" class="sheet-item" target="_blank">🗺 Карта семьи</a>
+    </div>
+
+    <div class="sheet-divider"></div>
+
+    <div class="sheet-section">
+      <div class="sheet-label">Экспорт</div>
+      <button class="sheet-item" onclick="document.getElementById('export-excel').click()">📊 Excel (.xlsx)</button>
+      <button class="sheet-item" onclick="window.exportJsonFile()">💾 JSON</button>
+      <button class="sheet-item" onclick="document.getElementById('btn-export-svg').click()">📄 SVG (вектор)</button>
+      <button class="sheet-item" onclick="document.getElementById('btn-export-png').click()">🖼 PNG (изображение)</button>
+    </div>
+
+    <div class="sheet-divider"></div>
+
+    <div class="sheet-section">
+      <div class="sheet-label">Данные</div>
+      <button class="sheet-item" onclick="document.getElementById('show-data-table').click()">📋 Таблица данных</button>
+      <button class="sheet-item" id="sheet-add-person" style="display:none">➕ Добавить персону</button>
+      <button class="sheet-item" onclick="location.reload()">🔄 Обновить данные</button>
+      <button class="sheet-item" onclick="clearCacheAndReload()">🗑️ Очистить кэш</button>
+      <button class="sheet-item" onclick="document.getElementById('qr-modal').style.display='flex'">📱 QR-код</button>
+    </div>
+  </div>
+
+  <script>
+    // Header dropdowns
+    document.querySelectorAll('.hdr-drop-trigger').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation()
+        const parent = btn.closest('.hdr-dropdown')
+        const wasOpen = parent.classList.contains('open')
+        document.querySelectorAll('.hdr-dropdown.open').forEach(d => d.classList.remove('open'))
+        if (!wasOpen) parent.classList.add('open')
+      })
+    })
+    document.addEventListener('click', () => {
+      document.querySelectorAll('.hdr-dropdown.open').forEach(d => d.classList.remove('open'))
+    })
+    // Close dropdown after item click
+    document.querySelectorAll('.hdr-drop-item').forEach(item => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.hdr-dropdown.open').forEach(d => d.classList.remove('open'))
+      })
+    })
+
+    // Mobile bottom sheet
+    const mobileBtn      = document.getElementById('mobile-menu-btn')
+    const mobileSheet    = document.getElementById('mobile-sheet')
+    const mobileBackdrop = document.getElementById('mobile-backdrop')
+
+    function openSheet()  { mobileSheet.classList.add('open'); mobileBackdrop.classList.add('open') }
+    function closeSheet() { mobileSheet.classList.remove('open'); mobileBackdrop.classList.remove('open') }
+
+    mobileBtn.addEventListener('click', openSheet)
+    mobileBackdrop.addEventListener('click', closeSheet)
+    document.querySelectorAll('.sheet-item').forEach(el => el.addEventListener('click', closeSheet))
+
+    // Sync sheet-add-person visibility with desktop #add-person
+    const desktopAdd = document.getElementById('add-person')
+    const sheetAdd   = document.getElementById('sheet-add-person')
+    if (desktopAdd && sheetAdd) {
+      const obs = new MutationObserver(() => { sheetAdd.style.display = desktopAdd.style.display })
+      obs.observe(desktopAdd, { attributes: true, attributeFilter: ['style'] })
+      sheetAdd.addEventListener('click', () => desktopAdd.click())
     }
   </script>
 </body>
