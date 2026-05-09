@@ -191,7 +191,7 @@ class TreeVisualizer {
         .y(d => d.y + yShift)
       )
       .attr('fill', 'none')
-      .attr('stroke', '#c4b29a')
+      .attr('stroke', '#7a6248')
       .attr('stroke-width', 2)
       .attr('stroke-linecap', 'round')
 
@@ -336,6 +336,32 @@ class TreeVisualizer {
           .text(yr)
       }
     }
+
+    // Год рождения конец — невидимый кликабельный круг поверх аватара
+    // клик по аватару → открыть профиль (без всплытия на карточку)
+    const avatarHitArea = g.append('circle')
+      .attr('cx', 0).attr('cy', PCY).attr('r', PR + 3)
+      .attr('fill', 'transparent')
+      .style('cursor', 'zoom-in')
+
+    // Overlay-подсказка при наведении на аватар
+    const avatarOverlay = g.append('circle')
+      .attr('cx', 0).attr('cy', PCY).attr('r', PR + 3)
+      .attr('fill', 'rgba(0,0,0,0)')
+      .style('pointer-events', 'none')
+      .style('transition', 'fill 0.15s')
+
+    avatarHitArea
+      .on('mouseenter', function() {
+        avatarOverlay.attr('fill', 'rgba(0,0,0,0.28)')
+      })
+      .on('mouseleave', function() {
+        avatarOverlay.attr('fill', 'rgba(0,0,0,0)')
+      })
+      .on('click', (event) => {
+        event.stopPropagation()
+        if (window.profileModal) window.profileModal.open(person.id)
+      })
   }
 
   // ── Связи по фамилиям ─────────────────────────────────────────────────────
