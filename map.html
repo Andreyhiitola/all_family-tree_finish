@@ -20,15 +20,31 @@
     .map-header h1 { font-family: 'Playfair Display', Georgia, serif; font-size: 1.1rem; color: var(--gold-light); letter-spacing: 0.05em; white-space: nowrap; }
     .back-btn { background: rgba(201,169,110,0.12); border: 1px solid var(--border); color: var(--gold); border-radius: 20px; padding: 4px 14px; font-family: 'Crimson Pro', Georgia, serif; font-size: 0.82rem; cursor: pointer; transition: background 0.2s; text-decoration: none; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
     .back-btn:hover { background: rgba(201,169,110,0.22); }
-    .layer-filters { display: flex; gap: 8px; margin-left: auto; align-items: center; }
-    .layer-btn { display: flex; align-items: center; gap: 5px; padding: 4px 12px; border-radius: 16px; border: 1px solid; font-family: 'Crimson Pro', Georgia, serif; font-size: 0.8rem; cursor: pointer; transition: opacity 0.2s, transform 0.15s; white-space: nowrap; background: none; }
-    .layer-btn.off { opacity: 0.35; }
-    .layer-btn:hover { transform: translateY(-1px); }
+    .people-count { font-size: 0.78rem; color: var(--text-muted); font-style: italic; white-space: nowrap; margin-left: auto; }
+
+    /* ── LAYER BUTTONS (shared style) ── */
+    .layer-btn { display: flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 16px; border: 1px solid; font-family: 'Crimson Pro', Georgia, serif; font-size: 0.8rem; cursor: pointer; transition: opacity 0.2s, background 0.2s; white-space: nowrap; background: none; }
+    .layer-btn.off { opacity: 0.32; }
+    .layer-btn:hover { background: rgba(255,255,255,0.06); }
     .layer-btn .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
     .layer-btn[data-layer="birth"] { border-color: var(--birth); color: var(--birth); }
     .layer-btn[data-layer="live"]  { border-color: var(--live);  color: var(--live); }
     .layer-btn[data-layer="death"] { border-color: var(--death); color: var(--death); }
-    .people-count { font-size: 0.78rem; color: var(--text-muted); font-style: italic; white-space: nowrap; }
+
+    /* ── FLOATING LAYERS PANEL ── */
+    .map-layers {
+      position: absolute; top: 12px; left: 12px; z-index: 10;
+      background: rgba(14,8,2,0.85); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 8px 6px;
+      display: flex; flex-direction: column; gap: 4px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
+    .map-layers-title {
+      font-family: 'Playfair Display', Georgia, serif; color: var(--gold);
+      font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em;
+      padding: 0 4px 4px; border-bottom: 1px solid var(--border); margin-bottom: 2px;
+    }
 
     /* ── BODY ── */
     .map-body { flex: 1; display: flex; overflow: hidden; position: relative; }
@@ -120,11 +136,14 @@
 
     /* ── MOBILE ── */
     @media (max-width: 768px) {
-      /* Скрываем фильтры в хедере — переносим на карту */
-      .layer-filters { display: none; }
       .people-count { display: none; }
       .map-header { gap: 10px; padding: 0 12px; }
       .map-header h1 { font-size: 0.95rem; }
+
+      /* Layers panel — compact on mobile */
+      .map-layers { top: 8px; left: 8px; padding: 6px; gap: 3px; }
+      .map-layers-title { display: none; }
+      .map-layers .layer-btn { font-size: 0.72rem; padding: 4px 9px; }
 
       /* Sidebar становится slide-up панелью снизу */
       .map-sidebar {
@@ -136,34 +155,20 @@
         border-top: 1px solid var(--border);
         border-radius: 16px 16px 0 0;
         z-index: 20;
-        transform: translateY(100%); /* скрыта по умолчанию */
+        transform: translateY(100%);
         box-shadow: 0 -8px 32px rgba(0,0,0,0.5);
       }
       .map-sidebar.open { transform: translateY(0); }
 
-      /* Кнопка открытия sidebar */
       #sidebar-toggle { display: flex; }
-
-      /* Кнопка закрытия внутри sidebar */
       .sidebar-close { display: block; }
-
-      /* Sidebar header адаптирован */
       .sidebar-header { padding: 12px 14px 8px; }
       .sidebar-header h3 { font-size: 0.9rem; }
 
-      /* Мобильные фильтры слои — показываем на карте */
-      .mobile-layer-filters {
-        display: flex;
-        position: absolute;
-        top: 10px; left: 50%; transform: translateX(-50%);
-        gap: 6px; z-index: 10;
-      }
-      .mobile-layer-filters .layer-btn { font-size: 0.72rem; padding: 3px 9px; }
-
-      /* Zoom controls — сдвигаем чуть выше кнопки sidebar */
+      /* Zoom controls — выше кнопки sidebar */
       .zoom-controls { bottom: 130px; right: 12px; }
 
-      /* Legend — меньше и левее */
+      /* Legend */
       .map-legend { bottom: 10px; left: 10px; padding: 7px 10px; font-size: 0.68rem; }
 
       /* Popup на мобиле — снизу */
@@ -176,11 +181,6 @@
 <div class="map-header">
   <a href="index.html" class="back-btn">← Дерево</a>
   <h1>🗺 Карта семьи</h1>
-  <div class="layer-filters">
-    <button class="layer-btn" data-layer="birth" onclick="toggleLayer('birth')"><span class="dot" style="background:var(--birth)"></span> Рождение</button>
-    <button class="layer-btn" data-layer="live"  onclick="toggleLayer('live')"><span class="dot" style="background:var(--live)"></span> Проживание</button>
-    <button class="layer-btn" data-layer="death" onclick="toggleLayer('death')"><span class="dot" style="background:var(--death)"></span> Смерть</button>
-  </div>
   <span class="people-count" id="people-count"></span>
 </div>
 
@@ -189,11 +189,12 @@
     <div id="loading"><div class="loading-spinner"></div><div class="loading-text">Загрузка карты...</div></div>
     <svg id="world-svg" xmlns="http://www.w3.org/2000/svg"></svg>
 
-    <!-- Мобильные фильтры слоёв поверх карты -->
-    <div class="mobile-layer-filters" style="display:none">
-      <button class="layer-btn" data-layer="birth" data-mobile="1" onclick="toggleLayer('birth')"><span class="dot" style="background:var(--birth)"></span> Рожд.</button>
-      <button class="layer-btn" data-layer="live"  data-mobile="1" onclick="toggleLayer('live')"><span class="dot" style="background:var(--live)"></span> Жил</button>
-      <button class="layer-btn" data-layer="death" data-mobile="1" onclick="toggleLayer('death')"><span class="dot" style="background:var(--death)"></span> Смерть</button>
+    <!-- Floating layers panel -->
+    <div class="map-layers">
+      <div class="map-layers-title">Слои</div>
+      <button class="layer-btn" data-layer="birth" onclick="toggleLayer('birth')"><span class="dot" style="background:var(--birth)"></span> Рождение</button>
+      <button class="layer-btn" data-layer="live"  onclick="toggleLayer('live')"><span class="dot" style="background:var(--live)"></span> Проживание</button>
+      <button class="layer-btn" data-layer="death" onclick="toggleLayer('death')"><span class="dot" style="background:var(--death)"></span> Смерть</button>
     </div>
 
     <div class="zoom-controls">
@@ -226,15 +227,6 @@
 
 <script src="d3.v7.min.js"></script>
 <script>
-// ── Показать мобильные фильтры если нужно ──────────────────────────────────
-function checkMobile() {
-  const isMobile = window.innerWidth <= 768
-  const mobileFilters = document.querySelector('.mobile-layer-filters')
-  if (mobileFilters) mobileFilters.style.display = isMobile ? 'flex' : 'none'
-}
-checkMobile()
-window.addEventListener('resize', checkMobile)
-
 // ── Sidebar toggle ─────────────────────────────────────────────────────────
 function toggleSidebar() {
   const sidebar = document.getElementById('map-sidebar')
