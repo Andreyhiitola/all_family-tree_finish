@@ -138,7 +138,7 @@ function _renderGalleryPreviews(urls) {
     if (!url) return
     const item = document.createElement('div')
     item.className = 'gallery-preview-item'
-    item.innerHTML = `<img src="${url}"><button class="remove-photo" title="Удалить">×</button>`
+    item.innerHTML = `<img src="${escapeHtml(url)}"><button class="remove-photo" title="Удалить">×</button>`
     item.querySelector('.remove-photo').addEventListener('click', () => {
       const current = document.getElementById('form-photos').value
         .split(',').map(s => s.trim()).filter(Boolean)

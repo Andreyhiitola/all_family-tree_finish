@@ -237,7 +237,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const msg = document.getElementById('delete-message')
       const hasChildren = dataManager.getPeople().some(x => x.fatherId === id || x.motherId === id)
       
-      msg.innerHTML = `Вы действительно хотите удалить <b>${p.name} ${p.surname}</b>?` +
+      msg.innerHTML = `Вы действительно хотите удалить <b>${escapeHtml(p.name)} ${escapeHtml(p.surname)}</b>?` +
         (hasChildren ? '<br><br><b>Внимание!</b> У этого человека есть дети.' : '')
       
       document.getElementById('delete-modal').style.display = 'block'

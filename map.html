@@ -226,6 +226,7 @@
 <div id="person-popup"></div>
 
 <script src="d3.v7.min.js"></script>
+<script src="src/utils/escape.js"></script>
 <script>
 // ── Sidebar toggle ─────────────────────────────────────────────────────────
 function toggleSidebar() {
@@ -453,16 +454,16 @@ let popupTimer = null
 function showPopup(person, layer, place, e) {
   clearTimeout(popupTimer)
   const popup = document.getElementById('person-popup')
-  popup.innerHTML = (person.photo ? `<img class="popup-avatar" src="${person.photo}" onerror="this.style.display='none'">` : `<div class="popup-avatar-placeholder">👤</div>`) +
+  popup.innerHTML = (person.photo ? `<img class="popup-avatar" src="${escapeHtml(person.photo)}" onerror="this.style.display='none'">` : `<div class="popup-avatar-placeholder">👤</div>`) +
   `<div class="popup-body">
-    <div class="popup-name">${person.name} ${person.surname}</div>
+    <div class="popup-name">${escapeHtml(person.name)} ${escapeHtml(person.surname)}</div>
     <div class="popup-meta">
-      ${person.birthDate ? `<div>Род. <span>${person.birthDate}</span></div>` : ''}
-      ${person.deathDate ? `<div>Ум. <span>${person.deathDate}</span></div>` : ''}
+      ${person.birthDate ? `<div>Род. <span>${escapeHtml(person.birthDate)}</span></div>` : ''}
+      ${person.deathDate ? `<div>Ум. <span>${escapeHtml(person.deathDate)}</span></div>` : ''}
     </div>
     <div class="popup-events">
-      ${person.birthPlace ? `<div class="popup-event"><span class="ev-dot" style="background:var(--birth)"></span><span style="color:var(--text-muted)">Родился:</span> ${person.birthPlace}</div>` : ''}
-      ${person.deathDate && person.birthPlace ? `<div class="popup-event"><span class="ev-dot" style="background:var(--death)"></span><span style="color:var(--text-muted)">Умер:</span> ${person.birthPlace}</div>` : ''}
+      ${person.birthPlace ? `<div class="popup-event"><span class="ev-dot" style="background:var(--birth)"></span><span style="color:var(--text-muted)">Родился:</span> ${escapeHtml(person.birthPlace)}</div>` : ''}
+      ${person.deathDate && person.birthPlace ? `<div class="popup-event"><span class="ev-dot" style="background:var(--death)"></span><span style="color:var(--text-muted)">Умер:</span> ${escapeHtml(person.birthPlace)}</div>` : ''}
     </div>
   </div>`
   positionPopup(popup, e); popup.classList.add('visible')
@@ -471,10 +472,10 @@ function showPopup(person, layer, place, e) {
 function showCluster(persons, layer, color, place, e) {
   const popup = document.getElementById('person-popup')
   popup.innerHTML = `<div class="popup-body">
-    <div class="popup-name" style="color:${color}">${place}</div>
+    <div class="popup-name" style="color:${color}">${escapeHtml(place)}</div>
     <div class="popup-meta" style="margin-bottom:8px">${persons.length} человек</div>
     <div class="popup-events">
-      ${persons.slice(0,6).map(p=>`<div class="popup-event"><span class="ev-dot" style="background:${color}"></span>${p.name} ${p.surname}</div>`).join('')}
+      ${persons.slice(0,6).map(p=>`<div class="popup-event"><span class="ev-dot" style="background:${color}"></span>${escapeHtml(p.name)} ${escapeHtml(p.surname)}</div>`).join('')}
       ${persons.length > 6 ? `<div style="color:var(--text-muted);font-size:0.75rem;margin-top:4px">ещё ${persons.length-6}...</div>` : ''}
     </div>
   </div>`
@@ -504,9 +505,9 @@ function buildSidebar(places) {
   document.getElementById('sidebar-list').innerHTML = Object.entries(byCountry).sort((a,b)=>a[0].localeCompare(b[0])).map(([country,cPlaces]) => `
     <div class="place-group">
       <div class="place-group-title">${country}</div>
-      ${cPlaces.map(place => `<div class="place-item" onclick="focusPlace(${place.lat},${place.lon})">
+      ${cPlaces.map(place => `<div class="place-item" onclick="focusPlace(${Number(place.lat)},${Number(place.lon)})">
         <span class="place-dot" style="background:${getColor(place.layer)}"></span>
-        <span class="place-name">${place.label}</span>
+        <span class="place-name">${escapeHtml(place.label)}</span>
         <span class="place-cnt">${place.people.length}</span>
       </div>`).join('')}
     </div>`).join('')
@@ -680,7 +681,11 @@ function syncMarkerOverlay() {
 
     if (img) {
       const href = img.getAttribute('href')
-      div.innerHTML = `<img src="${href}" style="width:100%;height:100%;object-fit:cover;" onerror="this.parentElement.textContent='${count||'?'}'"/>`
+      const photo = document.createElement('img')
+      photo.style.cssText = 'width:100%;height:100%;object-fit:cover;'
+      photo.onerror = () => { div.textContent = count || '?' }
+      photo.src = href
+      div.appendChild(photo)
     } else {
       div.textContent = count || '?'
     }

@@ -12,6 +12,7 @@ const ASSETS = [
   './d3.v7.min.js',
   './xlsx.full.min.js',
   './FileSaver.min.js',
+  './src/utils/escape.js',
   './src/utils/dataStorage.js',
   './src/core/DataManager.js',
   './src/core/FamilyTree.js',

@@ -30,7 +30,7 @@
         isAuthenticated = true;
         authToken = token;
         
-        statusEl.innerHTML = `✅ Добро пожаловать, ${user.login}!`;
+        statusEl.textContent = `✅ Добро пожаловать, ${user.login}!`;
         statusEl.style.color = 'green';
         
         // Сохраняем в sessionStorage (действует до закрытия вкладки)
@@ -54,7 +54,7 @@
         statusEl.style.color = 'red';
       }
     } catch (error) {
-      statusEl.innerHTML = '❌ Ошибка проверки: ' + error.message;
+      statusEl.textContent = '❌ Ошибка проверки: ' + error.message;
       statusEl.style.color = 'red';
     }
   };
@@ -124,7 +124,7 @@ function updateAuthButton() {
   
   if (window.isAuthorized()) {
     const username = sessionStorage.getItem('auth_user');
-    btn.innerHTML = `✅ ${username}`;
+    btn.textContent = `✅ ${username}`;
     btn.title = 'Нажмите для выхода';
   } else {
     btn.innerHTML = '🔐 Вход';

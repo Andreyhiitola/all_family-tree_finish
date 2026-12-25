@@ -398,10 +398,10 @@ class ProfileModal {
         const deathYear = person.deathDate ? ` - ${new Date(person.deathDate).getFullYear()}` : '';
         
         return `
-            <div class="family-member-card" onclick="window.profileModal.open(${person.id})">
-                <img src="${photoPath}" alt="${person.name}" class="family-member-photo">
+            <div class="family-member-card" onclick="window.profileModal.open(${Number(person.id)})">
+                <img src="${escapeHtml(photoPath)}" alt="${escapeHtml(person.name)}" class="family-member-photo">
                 <div class="family-member-info">
-                    <div class="family-member-name">${person.name}</div>
+                    <div class="family-member-name">${escapeHtml(person.name)}</div>
                     <div class="family-member-dates">${birthYear}${deathYear}</div>
                 </div>
             </div>
@@ -424,7 +424,7 @@ class ProfileModal {
             const photoPath = window.dataManager.getPhotoUrl(person.photo);
             galleryHTML += `
                 <div class="gallery-item">
-                    <img src="${photoPath}" alt="${person.name}" onerror="this.src='${defaultAvatar}';this.onerror=null;">
+                    <img src="${escapeHtml(photoPath)}" alt="${escapeHtml(person.name)}" onerror="this.src='${defaultAvatar}';this.onerror=null;">
                 </div>
             `;
         }
@@ -436,7 +436,7 @@ class ProfileModal {
                 if (photoPath) {
                     galleryHTML += `
                         <div class="gallery-item">
-                            <img src="${photoPath}" alt="${person.name} - фото ${index + 1}" onerror="this.src='${defaultAvatar}';this.onerror=null;">
+                            <img src="${escapeHtml(photoPath)}" alt="${escapeHtml(person.name)} - фото ${index + 1}" onerror="this.src='${defaultAvatar}';this.onerror=null;">
                         </div>
                     `;
                 }

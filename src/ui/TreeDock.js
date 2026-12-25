@@ -98,7 +98,7 @@ class TreeDock {
         </svg>
       </div>
       <div class="dock-card-info">
-        <div class="dock-card-name">${label}</div>
+        <div class="dock-card-name">${escapeHtml(label)}</div>
         <div class="dock-card-count">${count} чел.</div>
       </div>
     `
@@ -249,16 +249,16 @@ class TreeDock {
           <line x1="${x - gap + rw/2}" y1="${y}" x2="${x + gap - rw/2}" y2="${y}" stroke="#c9a96e" stroke-width="2.5"/>
           <circle cx="${x - gap + rw/2}" cy="${y}" r="3" fill="#c9a96e"/>
           <circle cx="${x + gap - rw/2}" cy="${y}" r="3" fill="#c9a96e"/>
-          <text x="${x - gap}" y="${y + 3}" text-anchor="middle" fill="white" font-size="${fs}" font-weight="bold" font-family="sans-serif">${(person1.name||'?').slice(0,5)}</text>
-          <text x="${x + gap}" y="${y + 3}" text-anchor="middle" fill="white" font-size="${fs}" font-weight="bold" font-family="sans-serif">${(person2.name||'?').slice(0,5)}</text>
+          <text x="${x - gap}" y="${y + 3}" text-anchor="middle" fill="white" font-size="${fs}" font-weight="bold" font-family="sans-serif">${escapeHtml((person1.name||'?').slice(0,5))}</text>
+          <text x="${x + gap}" y="${y + 3}" text-anchor="middle" fill="white" font-size="${fs}" font-weight="bold" font-family="sans-serif">${escapeHtml((person2.name||'?').slice(0,5))}</text>
         `
       } else {
         html += `
           <rect x="${x - rw/2}" y="${y - rh/2}" width="${rw}" height="${rh}" rx="4"
             fill="${c1}" opacity="${opacity}"
             ${dead ? 'stroke="#aaa" stroke-width="1" stroke-dasharray="3,2"' : ''}/>
-          <text x="${x}" y="${y + fs/2 - 1}" text-anchor="middle" fill="white" font-size="${fs}" font-weight="bold" font-family="sans-serif">${(person1.name||'?').slice(0, level === 2 ? 5 : 6)}</text>
-          ${person1.birthDate && level < 2 ? `<text x="${x}" y="${y + rh/2 + 9}" text-anchor="middle" fill="#c9a96e" font-size="5.5" font-family="sans-serif" opacity="0.85">${String(person1.birthDate).slice(0,4)}</text>` : ''}
+          <text x="${x}" y="${y + fs/2 - 1}" text-anchor="middle" fill="white" font-size="${fs}" font-weight="bold" font-family="sans-serif">${escapeHtml((person1.name||'?').slice(0, level === 2 ? 5 : 6))}</text>
+          ${person1.birthDate && level < 2 ? `<text x="${x}" y="${y + rh/2 + 9}" text-anchor="middle" fill="#c9a96e" font-size="5.5" font-family="sans-serif" opacity="0.85">${escapeHtml(String(person1.birthDate).slice(0,4))}</text>` : ''}
         `
       }
     })
@@ -275,8 +275,8 @@ class TreeDock {
         <line x1="-10" y1="-7" x2="10" y2="-7" stroke="#c9a96e" stroke-width="2.5"/>
         <circle cx="-10" cy="-7" r="2.5" fill="#c9a96e"/>
         <circle cx="10" cy="-7" r="2.5" fill="#c9a96e"/>
-        <text x="-25" y="-3" text-anchor="middle" fill="white" font-size="7.5" font-weight="bold" font-family="sans-serif">${(family.person1.name || '?').slice(0,4)}</text>
-        <text x="25" y="-3" text-anchor="middle" fill="white" font-size="7.5" font-weight="bold" font-family="sans-serif">${(family.person2.name || '?').slice(0,4)}</text>
+        <text x="-25" y="-3" text-anchor="middle" fill="white" font-size="7.5" font-weight="bold" font-family="sans-serif">${escapeHtml((family.person1.name || '?').slice(0,4))}</text>
+        <text x="25" y="-3" text-anchor="middle" fill="white" font-size="7.5" font-weight="bold" font-family="sans-serif">${escapeHtml((family.person2.name || '?').slice(0,4))}</text>
         <line x1="0" y1="4" x2="0" y2="14" stroke="#a0856a" stroke-width="1.5"/>
         <line x1="-18" y1="14" x2="18" y2="14" stroke="#a0856a" stroke-width="1.5"/>
         <rect x="-25" y="14" width="14" height="9" rx="2" fill="${color1}" opacity="0.65"/>
@@ -286,7 +286,7 @@ class TreeDock {
     }
     return `
       <rect x="-18" y="-18" width="36" height="24" rx="4" fill="${color1}"/>
-      <text x="0" y="-3" text-anchor="middle" fill="white" font-size="8" font-weight="bold" font-family="sans-serif">${(family.person1.name || '?').slice(0,5)}</text>
+      <text x="0" y="-3" text-anchor="middle" fill="white" font-size="8" font-weight="bold" font-family="sans-serif">${escapeHtml((family.person1.name || '?').slice(0,5))}</text>
       <line x1="0" y1="6" x2="0" y2="16" stroke="#a0856a" stroke-width="1.5"/>
       <line x1="-16" y1="16" x2="16" y2="16" stroke="#a0856a" stroke-width="1.5"/>
       <rect x="-22" y="16" width="13" height="9" rx="2" fill="${color1}" opacity="0.65"/>
