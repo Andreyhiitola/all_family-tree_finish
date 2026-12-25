@@ -1,4 +1,29 @@
+// Прежние города: тип события past. Сменившийся город проживания уходит в этот список,
+// координаты берутся из старых событий. Незнакомые типы событий сохраняются
+function mergeResidence(oldEvents = [], newEvents = []) {
+  const key = place => String(place || '').trim().toLowerCase()
+  const live = newEvents.find(e => e.type === 'live')
+  const oldLive = oldEvents.find(e => e.type === 'live')
+  const candidates = newEvents.filter(e => e.type === 'past')
+  if (oldLive) candidates.push(oldLive)
+
+  const seen = new Set([key(live?.place), ''])
+  const past = []
+  candidates.forEach(ev => {
+    if (seen.has(key(ev.place))) return
+    seen.add(key(ev.place))
+    const known = oldEvents.find(o => (o.type === 'past' || o.type === 'live') && key(o.place) === key(ev.place))
+    past.push({ ...known, ...ev, type: 'past' })
+  })
+
+  const current = newEvents.filter(e => e.type !== 'past')
+  const other = oldEvents.filter(e => !['birth', 'live', 'death', 'past'].includes(e.type))
+  return [...current, ...past, ...other]
+}
+
 function fillPersonFormFromData(person) {
+  document.getElementById('form-pastPlaces').value =
+    (person?.events || []).filter(e => e.type === 'past').map(e => e.place).join('; ')
   document.getElementById('form-id').value = person?.id || ''
   document.getElementById('form-name').value = person?.name || ''
   document.getElementById('form-surname').value = person?.surname || ''
@@ -75,6 +100,8 @@ function readPersonFromForm() {
       if (bp) evs.push({ type: 'birth', place: bp, date: document.getElementById('form-birthDate')?.value || '', ...getCoords('birth') })
       if (lp) evs.push({ type: 'live',  place: lp, date: '', ...getCoords('live') })
       if (dp) evs.push({ type: 'death', place: dp, date: document.getElementById('form-deathDate')?.value || '', ...getCoords('death') })
+      document.getElementById('form-pastPlaces').value.split(';').map(p => p.trim()).filter(Boolean)
+        .forEach(place => evs.push({ type: 'past', place, date: '' }))
       return evs
     })(),
     biography: document.getElementById('form-biography').value.trim(),

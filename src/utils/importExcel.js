@@ -62,7 +62,9 @@ async function importExcelToPeople(file) {
             photos: photosArray,  // 👈 Массив фото для галереи
             events: [['live', row['Живёт в']], ['death', row['Место смерти']]]
               .filter(([, place]) => place)
-              .map(([type, place]) => ({ type, place: String(place).trim(), date: '' })),
+              .map(([type, place]) => ({ type, place: String(place).trim(), date: '' }))
+              .concat(String(row['Ранее жил(а)'] || '').split(';').map(p => p.trim()).filter(Boolean)
+                .map(place => ({ type: 'past', place, date: '' }))),
 
             fatherId: toId(row['ID_отца'] || row['ID отца'] || row['fatherId']),
             motherId: toId(row['ID_матери'] || row['ID матери'] || row['motherId']),

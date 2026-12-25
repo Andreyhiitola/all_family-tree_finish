@@ -115,6 +115,7 @@
         <p><strong>Умер:</strong> <span data-field="deathDate"></span></p>
         <p><strong>Место:</strong> <span data-field="birthPlace"></span></p>
         <p><strong>Живёт в:</strong> <span data-field="livePlace"></span></p>
+        <p><strong data-label="pastPlaces">Ранее:</strong> <span data-field="pastPlaces"></span></p>
         <p><strong>Биография:</strong> <span data-field="biography"></span></p>
 
         <div class="person-actions">
@@ -182,6 +183,10 @@
           </div>
           <input type="hidden" id="form-liveLat">
           <input type="hidden" id="form-liveLng">
+        </div>
+        <div class="form-row">
+          <label>Ранее проживал(а), города через «;»:</label>
+          <input type="text" id="form-pastPlaces">
         </div>
         <div class="form-row">
           <label>Место смерти:</label>
@@ -311,13 +316,13 @@
   <script src="src/core/FamilyTree.js?v=202602121459"></script>
   <script src="src/core/TreeVisualizer.js?v=202602121459"></script>
   <!-- Утилиты импорта/экспорта -->
-  <script src="src/utils/importExcel.js?v=202602121459"></script>
-  <script src="src/utils/exportExcel.js?v=202602121459"></script>
+  <script src="src/utils/importExcel.js?v=202612251545"></script>
+  <script src="src/utils/exportExcel.js?v=202612251545"></script>
   <script src="src/utils/exportTree.js?v=1"></script>
   <!-- UI -->
   <script src="src/auth.js?v=202602121459"></script>
   <script src="src/utils/notifications.js?v=202602121459"></script>
-  <script src="src/ui/forms.js?v=202602121459"></script>
+  <script src="src/ui/forms.js?v=202612251545"></script>
   <script src="src/ui/table.js?v=202602121459"></script>
   <script src="src/ui/ProfileModal.js?v=202612251530"></script> 
   <script src="src/ui/modals.js?v=202602121459"></script>
@@ -326,7 +331,7 @@
   <!-- TreeDock — панель переключения деревьев -->
   <script src="src/ui/TreeDock.js?v=1"></script>
   <!-- Главное приложение -->
-  <script src="src/ui/app.js?v=202612251500"></script>
+  <script src="src/ui/app.js?v=202612251545"></script>
 
   <!-- ==================== ДОПОЛНИТЕЛЬНЫЕ ФУНКЦИИ ==================== -->
   

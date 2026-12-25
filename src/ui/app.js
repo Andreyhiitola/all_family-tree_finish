@@ -165,6 +165,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     details.querySelector('[data-field="birthPlace"]').textContent = person.birthPlace || '-'
     details.querySelector('[data-field="livePlace"]').textContent = person.events?.find(e => e.type === 'live')?.place || '-'
     details.querySelector('[data-field="biography"]').textContent = person.biography || '-'
+
+    // Строки «Умер» и «Ранее» показываем, только когда есть что показать
+    const past = (person.events || []).filter(e => e.type === 'past').map(e => e.place).join('; ')
+    details.querySelector('[data-field="pastPlaces"]').textContent = past
+    details.querySelector('[data-label="pastPlaces"]').textContent =
+      person.gender === 'M' ? 'Ранее проживал:' : 'Ранее проживала:'
+    details.querySelector('[data-field="pastPlaces"]').closest('p').style.display = past ? '' : 'none'
+    details.querySelector('[data-field="deathDate"]').closest('p').style.display = person.deathDate ? '' : 'none'
     
     const cityBtn = document.getElementById('change-city')
     if (cityBtn) cityBtn.onclick = () => window.requireAuth(() => changeCity(id))
@@ -200,7 +208,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const events = (person.events || []).filter(e => e.type !== 'live')
     // Место рождения хранится и без событий, поэтому достаточно добавить проживание
     if (place) events.push({ type: 'live', place, date: '', ...coords })
-    dataManager.upsertPerson({ ...person, events })
+    dataManager.upsertPerson({ ...person, events: mergeResidence(person.events, events) })
     updatePersonInfo(id)
     showNotification(place ? `Город изменён: ${place}` : 'Город убран', 'success')
   }
@@ -251,6 +259,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       let person = personFromForm
 
       if (!person.id) person.id = dataManager.generateId()
+      const before = dataManager.getPeople().find(p => p.id === person.id)
+      person.events = mergeResidence(before?.events, person.events)
 
       dataManager.upsertPerson(person)
 
