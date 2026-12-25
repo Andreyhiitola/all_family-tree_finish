@@ -107,6 +107,11 @@
     .popup-avatar { width: 100%; height: 100px; object-fit: cover; display: block; }
     .popup-avatar-placeholder { width: 100%; height: 100px; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; background: linear-gradient(135deg, #2a3d2a, #1a2a1a); }
     .popup-body { padding: 10px 12px 12px; }
+    .person-link, .popup-avatar, .popup-avatar-placeholder { cursor: pointer; }
+    .popup-list { max-height: 260px; overflow-y: auto; }
+    .popup-list .person-link { padding: 3px 4px; border-radius: 4px; flex-shrink: 0; }
+    .popup-list .person-link:hover { background: rgba(201,169,110,0.18); }
+    .popup-open { margin-top: 8px; font-size: 0.8rem; color: var(--gold-light); }
     .popup-name { font-family: 'Playfair Display', Georgia, serif; font-size: 0.95rem; color: var(--gold-light); margin-bottom: 4px; }
     .popup-meta { font-size: 0.78rem; color: var(--text-muted); line-height: 1.6; }
     .popup-meta span { color: var(--text); }
@@ -379,6 +384,7 @@ function drawMarkers() {
       const points = group.places.map(p => [p.lat, p.lon])
       const spread = new Set(points.map(String)).size > 1
       if (spread && map.getZoom() < 12) { hidePopup(); map.fitBounds(points, {padding: [60, 60], maxZoom: 12}) }
+      else if (persons.length === 1 && matchMedia('(hover: hover)').matches) openPerson(persons[0].id)
       else show(e)
     })
   })
@@ -404,11 +410,14 @@ function buildMap() {
   document.getElementById('loading').style.display = 'none'
 }
 
+// Открыть человека в дереве
+function openPerson(id) { location.href = 'index.html?person=' + encodeURIComponent(id) }
+
 function showPopup(person, layer, place, e) {
   clearTimeout(popupTimer)
   const popup = document.getElementById('person-popup')
   popup.innerHTML = (person.photo ? `<img class="popup-avatar" src="${escapeHtml(person.photo)}" onerror="this.style.display='none'">` : `<div class="popup-avatar-placeholder">👤</div>`) +
-  `<div class="popup-body">
+  `<div class="popup-body person-link" data-id="${escapeHtml(String(person.id))}">
     <div class="popup-name">${escapeHtml(person.name)} ${escapeHtml(person.surname)}</div>
     <div class="popup-meta">
       ${person.birthDate ? `<div>Род. <span>${escapeHtml(person.birthDate)}</span></div>` : ''}
@@ -417,6 +426,7 @@ function showPopup(person, layer, place, e) {
     <div class="popup-events">
       <div class="popup-event"><span class="ev-dot" style="background:${getColor(layer)}"></span>${escapeHtml(place)}</div>
     </div>
+    <div class="popup-open">Открыть в дереве →</div>
   </div>`
   positionPopup(popup, e); popup.classList.add('visible')
 }
@@ -427,9 +437,8 @@ function showCluster(persons, layer, color, place, e) {
   popup.innerHTML = `<div class="popup-body">
     <div class="popup-name" style="color:${color}">${escapeHtml(place)}</div>
     <div class="popup-meta" style="margin-bottom:8px">${persons.length} человек</div>
-    <div class="popup-events">
-      ${persons.slice(0,12).map(p=>`<div class="popup-event"><span class="ev-dot" style="background:${color}"></span>${escapeHtml(p.name)} ${escapeHtml(p.surname)}</div>`).join('')}
-      ${persons.length > 12 ? `<div style="color:var(--text-muted);font-size:0.75rem;margin-top:4px">ещё ${persons.length-12}...</div>` : ''}
+    <div class="popup-events popup-list">
+      ${persons.map(p=>`<div class="popup-event person-link" data-id="${escapeHtml(String(p.id))}"><span class="ev-dot" style="background:${color}"></span>${escapeHtml(p.name)} ${escapeHtml(p.surname)}</div>`).join('')}
     </div>
   </div>`
   positionPopup(popup, e); popup.classList.add('visible')
@@ -447,6 +456,11 @@ function positionPopup(popup, e) {
 function hidePopup() { popupTimer = setTimeout(() => document.getElementById('person-popup').classList.remove('visible'), 200) }
 document.getElementById('person-popup').addEventListener('mouseenter', () => clearTimeout(popupTimer))
 document.getElementById('person-popup').addEventListener('mouseleave', hidePopup)
+document.getElementById('person-popup').addEventListener('click', e => {
+  // На аватарке одного человека клик тоже открывает его
+  const link = e.target.closest('.person-link') || (e.target.closest('[class^="popup-avatar"]') && e.currentTarget.querySelector('.popup-body.person-link'))
+  if (link) openPerson(link.dataset.id)
+})
 
 function buildSidebar() {
   const byCountry = {}

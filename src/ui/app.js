@@ -496,6 +496,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   console.log('✅ Приложение инициализировано')
 
   populateRootSelector()
+
+  // Переход с карты: index.html?person=ID — показать человека и его профиль
+  const params = new URLSearchParams(location.search)
+  const linked = dataManager.getPeople().find(p => String(p.id) === params.get('person'))
+  if (linked) {
+    window.focusOnPerson(linked.id)
+    window.profileModal?.open(linked.id)
+    // Чтобы обновление страницы не открывало профиль заново
+    history.replaceState(null, '', location.pathname)
+  }
   console.log('👉 Используйте window.debugFamilyTree() для отладки')
 })
 
