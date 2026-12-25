@@ -152,6 +152,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     details.style.display = 'block'
     
+    const photo = details.querySelector('.person-photo')
+    photo.onerror = () => { photo.onerror = null; photo.src = dataManager.getPhotoUrl() }
+    photo.src = dataManager.getPhotoUrl(person.photo)
+
     details.querySelector('[data-field="name"]').textContent = person.name || '-'
     details.querySelector('[data-field="surname"]').textContent = person.surname || '-'
     details.querySelector('[data-field="middlename"]').textContent = person.middlename || '-'

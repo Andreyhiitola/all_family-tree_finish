@@ -339,6 +339,15 @@ body {
   transition: box-shadow var(--transition);
 }
 
+.person-photo {
+  display: block;
+  width: 160px;
+  height: 160px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .person-details:hover {
   box-shadow: var(--shadow-medium);
 }

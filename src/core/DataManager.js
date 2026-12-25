@@ -194,8 +194,9 @@ class DataManager {
   }
 
   getPhotoUrl(photoPath) {
-    if (!photoPath) {
-      return this.photosPath + '/default-avatar.png'
+    // default-avatar.png в репозитории — пустышка, вместо него заглушка SVG
+    if (!photoPath || photoPath === 'default-avatar.png') {
+      return this.photosPath + '/placeholder.svg'
     }
     
     if (photoPath.startsWith('http://') || photoPath.startsWith('https://')) {

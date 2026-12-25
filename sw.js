@@ -30,6 +30,7 @@ const ASSETS = [
   './src/utils/github-integration.js',
   './src/ui/TreeDock.js',
   './src/ui/app.js',
+  './photos/placeholder.svg',
   './data/people.json',
   './data/world.geojson',
   './map.html',
