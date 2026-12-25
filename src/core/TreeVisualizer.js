@@ -332,7 +332,7 @@ class TreeVisualizer {
 
     // Год рождения
     if (person.birthDate) {
-      const yr = new Date(person.birthDate).getFullYear()
+      const yr = yearOf(person.birthDate)
       if (!isNaN(yr)) {
         g.append('text')
           .attr('text-anchor', 'middle')

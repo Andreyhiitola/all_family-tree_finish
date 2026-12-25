@@ -166,11 +166,43 @@ document.addEventListener('DOMContentLoaded', async () => {
     details.querySelector('[data-field="livePlace"]').textContent = person.events?.find(e => e.type === 'live')?.place || '-'
     details.querySelector('[data-field="biography"]').textContent = person.biography || '-'
     
+    const cityBtn = document.getElementById('change-city')
+    if (cityBtn) cityBtn.onclick = () => window.requireAuth(() => changeCity(id))
+
     const editBtn = document.getElementById('edit-person')
     const deleteBtn = document.getElementById('delete-person')
     
     if (editBtn) editBtn.onclick = () => window.requireAuth(() => app.openPersonForm(id))
     if (deleteBtn) deleteBtn.onclick = () => window.requireAuth(() => app.askDeletePerson(id))
+  }
+
+  // Новый город проживания вместо прежнего; пустая строка убирает город
+  async function changeCity(id) {
+    const person = dataManager.getPeople().find(p => p.id === id)
+    if (!person) return
+    const old = person.events?.find(e => e.type === 'live')?.place || ''
+    const answer = window.prompt(`Где живёт ${person.name} ${person.surname}? Впишите город`, old)
+    if (answer === null || answer.trim() === old) return
+    const place = answer.trim()
+
+    let coords = {}
+    if (place) {
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(place)}&format=json&limit=1`
+        const [found] = await (await fetch(url, { headers: { 'Accept-Language': 'ru' } })).json()
+        if (found) coords = { lat: Number(found.lat), lng: Number(found.lon) }
+        else showNotification(`Город не найден на карте: ${place}`, 'warning')
+      } catch {
+        showNotification('Нет связи с картой: город сохранён без координат', 'warning')
+      }
+    }
+
+    const events = (person.events || []).filter(e => e.type !== 'live')
+    // Место рождения хранится и без событий, поэтому достаточно добавить проживание
+    if (place) events.push({ type: 'live', place, date: '', ...coords })
+    dataManager.upsertPerson({ ...person, events })
+    updatePersonInfo(id)
+    showNotification(place ? `Город изменён: ${place}` : 'Город убран', 'success')
   }
 
   /**

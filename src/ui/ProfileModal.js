@@ -283,8 +283,8 @@ class ProfileModal {
         }
 
         // Даты в заголовке
-        const birthYear = person.birthDate ? new Date(person.birthDate).getFullYear() : '?';
-        const deathYear = person.deathDate ? new Date(person.deathDate).getFullYear() : '';
+        const birthYear = yearOf(person.birthDate) || '?';
+        const deathYear = yearOf(person.deathDate);
         
         const birthEl = document.getElementById('profile-birth');
         const deathEl = document.getElementById('profile-death');
@@ -394,8 +394,8 @@ class ProfileModal {
 
     createPersonCard(person) {
         const photoPath = window.dataManager.getPhotoUrl(person.photo || 'default-avatar.png');
-        const birthYear = person.birthDate ? new Date(person.birthDate).getFullYear() : '?';
-        const deathYear = person.deathDate ? ` - ${new Date(person.deathDate).getFullYear()}` : '';
+        const birthYear = yearOf(person.birthDate) || '?';
+        const deathYear = yearOf(person.deathDate) ? ` - ${yearOf(person.deathDate)}` : '';
         
         return `
             <div class="family-member-card" onclick="window.profileModal.open(${Number(person.id)})">
@@ -475,6 +475,7 @@ class ProfileModal {
 
     formatDate(dateString) {
         if (!dateString) return null;
+        if (/^\d{4}$/.test(dateString)) return `${dateString} г.`;
         const date = new Date(dateString);
         return date.toLocaleDateString('ru-RU', { 
             year: 'numeric', 

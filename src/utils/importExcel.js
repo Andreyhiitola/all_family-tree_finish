@@ -1,3 +1,12 @@
+// Excel отдаёт дату числом дней с 1899-12-30, а год без даты — обычным числом
+function toDate(value) {
+  if (!value) return ''
+  if (typeof value === 'number' && value > 3000) {
+    return new Date(Date.UTC(1899, 11, 30) + value * 86400000).toISOString().slice(0, 10)
+  }
+  return String(value).trim()
+}
+
 async function importExcelToPeople(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -44,8 +53,8 @@ async function importExcelToPeople(file) {
             middlename: (row['Отчество'] || row['middlename'] || '').trim(),
             gender: gender,
             
-            birthDate: row['Дата рождения'] || row['birthDate'] || '',
-            deathDate: row['Дата смерти'] || row['deathDate'] || '',
+            birthDate: toDate(row['Дата рождения'] || row['birthDate']),
+            deathDate: toDate(row['Дата смерти'] || row['deathDate']),
             birthPlace: row['Место рождения'] || row['birthPlace'] || '',
             biography: row['Биография'] || row['biography'] || '',
             
