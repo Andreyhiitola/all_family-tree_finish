@@ -115,6 +115,13 @@ class TreeVisualizer {
     this._renderTree(root, 0, 0)
 
     if (this.surnameLinksVisible) this._drawSurnameLinks()
+    this._showRoot(root)
+  }
+
+  // Корень — сверху по центру, иначе после сдвига новое дерево остаётся за экраном
+  _showRoot(root) {
+    const width = this.svg.node().clientWidth || this.width
+    this.svg.call(this.zoom.transform, d3.zoomIdentity.translate(width / 2 - root.x, 120 - root.y))
   }
 
   // ── Режим: все деревья рядом ──────────────────────────────────────────────
