@@ -32,7 +32,8 @@ const ASSETS = [
   './src/ui/app.js',
   './photos/placeholder.svg',
   './data/people.json',
-  './data/world.geojson',
+  './vendor/leaflet/leaflet.js',
+  './vendor/leaflet/leaflet.css',
   './map.html',
 ];
 
@@ -105,6 +106,8 @@ self.addEventListener('fetch', event => {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
   // Запросы с токеном не перехватываем и не сохраняем
   if (url.hostname === 'api.github.com') return;
+  // Тайлы карты кэширует сам браузер по правилам OpenStreetMap
+  if (url.hostname === 'tile.openstreetmap.org') return;
 
   event.respondWith(url.origin === self.location.origin
     ? networkFirst(event)

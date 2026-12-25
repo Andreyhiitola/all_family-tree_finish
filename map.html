@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Карта семьи</title>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <style>
     :root {
       --bg: #1a1209; --bg2: #241810; --panel: #2e2116;
@@ -48,16 +49,10 @@
 
     /* ── BODY ── */
     .map-body { flex: 1; display: flex; overflow: hidden; position: relative; }
-    #map-wrap { flex: 1; position: relative; overflow: hidden; cursor: grab; }
-    #map-wrap:active { cursor: grabbing; }
-    #world-svg { width: 100%; height: 100%; display: block; }
-    .country { fill: #2a3d2a; stroke: #1a2a1a; stroke-width: 0.3px; transition: fill 0.2s; }
-    .country:hover { fill: #35502a; }
-    .ocean { fill: #0d1a2a; }
-    .map-marker { cursor: pointer; }
-    .map-marker:hover { filter: brightness(1.2); }
-    .cluster-circle { cursor: pointer; }
-    .cluster-circle:hover { filter: brightness(1.15); }
+    #map-wrap { flex: 1; position: relative; overflow: hidden; }
+    #leaflet-map { position: absolute; inset: 0; z-index: 0; background: #dcd6c8; }
+    .family-marker { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #fff; font: bold 11px sans-serif; box-shadow: 0 2px 6px rgba(0,0,0,0.5); }
+    .family-marker img { width: 100%; height: 100%; object-fit: cover; }
 
     /* ── SIDEBAR — desktop ── */
     .map-sidebar {
@@ -120,7 +115,7 @@
     .ev-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
 
     /* ── ZOOM ── */
-    .zoom-controls { position: absolute; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 4px; z-index: 10; }
+    .zoom-controls { position: absolute; bottom: 36px; right: 20px; display: flex; flex-direction: column; gap: 4px; z-index: 10; }
     .zoom-btn { width: 32px; height: 32px; background: rgba(45,30,15,0.9); border: 1px solid var(--border); border-radius: 6px; color: var(--gold); font-size: 1.1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
     .zoom-btn:hover { background: rgba(60,42,20,0.95); }
     .map-legend { position: absolute; bottom: 20px; left: 20px; background: rgba(20,12,4,0.88); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; font-size: 0.75rem; z-index: 10; }
@@ -187,7 +182,7 @@
 <div class="map-body">
   <div id="map-wrap">
     <div id="loading"><div class="loading-spinner"></div><div class="loading-text">Загрузка карты...</div></div>
-    <svg id="world-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    <div id="leaflet-map"></div>
 
     <!-- Floating layers panel -->
     <div class="map-layers">
@@ -225,7 +220,7 @@
 
 <div id="person-popup"></div>
 
-<script src="d3.v7.min.js"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
 <script src="src/utils/escape.js"></script>
 <script>
 // ── Sidebar toggle ─────────────────────────────────────────────────────────
@@ -247,7 +242,7 @@ document.getElementById('map-wrap').addEventListener('click', () => {
 
 const CITY_COORDS = {
   'харьков':[49.988,36.232],'харьковская область':[49.8,36.3],'харьковская':[49.8,36.3],
-  'алма-ата':[43.238,76.945],'алматы':[43.238,76.945],'г.алма-ата':[43.238,76.945],
+  'алма-ата':[43.238,76.945],'алм-ата':[43.238,76.945],'алматы':[43.238,76.945],'г.алма-ата':[43.238,76.945],
   'гор.алма-ата':[43.238,76.945],'балхаш':[46.848,74.985],'г.балхаш':[46.848,74.985],
   'текели':[44.861,78.768],'гор.текели':[44.861,78.768],
   'талды корган':[45.017,78.369],'город талды корган':[45.017,78.369],
@@ -258,7 +253,7 @@ const CITY_COORDS = {
   'город санкт-петербург':[59.939,30.316],'город санк-петербург':[59.939,30.316],
   'москва':[55.751,37.618],
   'челябинск':[55.160,61.402],'челябинская область':[55.0,61.0],
-  'вышевогорск':[54.5,59.5],'вышегорск':[54.5,59.5],
+  'вышевогорск':[55.993,60.657],'вышегорск':[55.993,60.657],'вишневогорск':[55.993,60.657],
   'белорусь':[53.9,27.567],'беларусь':[53.9,27.567],'минск':[53.9,27.567],
   'италия':[41.9,12.5],'рим':[41.9,12.5],
   'нью-йорк':[40.713,-74.006],'лос-анджелес':[34.052,-118.244],
@@ -280,18 +275,23 @@ const CITY_COORDS = {
   'стамбул':[41.008,28.978],'сидней':[-33.868,151.209],'австралия':[-25.274,133.775],
 }
 
+// Координаты известных мест. Сохранённые в событии lat/lng важнее этого списка
 function resolveCoords(place) {
   if (!place) return null
-  const key = place.toLowerCase().trim().replace(/^г\./,'').replace(/^гор\./,'').replace(/^город /,'').trim()
-  for (const [k,v] of Object.entries(CITY_COORDS)) {
-    if (key.includes(k) || k.includes(key)) return v
+  const key = place.toLowerCase().replace(/(^|\s)(г\.|гор\.|город\s)/g, '$1').trim()
+  // Берём самое первое (самое точное) название в строке, при равенстве — самое длинное
+  let best = null
+  for (const [name, coords] of Object.entries(CITY_COORDS)) {
+    const at = key.search(new RegExp('(?<![а-яё])' + name.replace(/\./g, '\\.')))
+    if (at < 0) continue
+    if (!best || at < best.at || (at === best.at && name.length > best.len)) best = {at, len: name.length, coords}
   }
-  return null
+  return best && best.coords
 }
 
-let people = [], activeLayers = {birth:true,live:true,death:true}
-let transform = {x:0,y:0,k:1}, isDragging = false, dragStart = null
-const SVG_W = 960, SVG_H = 500
+let people = [], places = [], unknownPlaces = []
+let map = null, markerLayer = null, popupTimer = null
+const activeLayers = {birth:true, live:true, death:true}
 
 async function loadData() {
   try {
@@ -304,153 +304,106 @@ async function loadData() {
   document.getElementById('people-count').textContent = people.length + ' человек'
 }
 
-function worldToSvg(lat, lon) {
-  const proj = d3.geoMercator().scale(153).translate([SVG_W/2, SVG_H/1.5])
-  return proj([lon, lat])
+function getColor(layer) { return {birth:'#4caf82',live:'#5b9bd5',death:'#cc4444'}[layer] || '#c9a96e' }
+
+function buildPlaces() {
+  const byKey = {}, unknown = new Set()
+  people.forEach(person => {
+    const events = (person.events || [])
+      .filter(ev => ev.place && ['birth','live','death'].includes(ev.type))
+      .map(ev => ({place: ev.place, layer: ev.type, lat: ev.lat, lng: ev.lng}))
+    if (person.birthPlace && !events.some(ev => ev.layer === 'birth')) events.push({place: person.birthPlace, layer: 'birth'})
+    events.forEach(({place, layer, lat, lng}) => {
+      const saved = lat !== '' && lng !== '' && lat != null && lng != null && isFinite(lat) && isFinite(lng)
+      const coords = saved ? [Number(lat), Number(lng)] : resolveCoords(place)
+      if (!coords) { unknown.add(place); return }
+      const key = coords[0].toFixed(3) + ',' + coords[1].toFixed(3) + '_' + layer
+      if (!byKey[key]) byKey[key] = {lat: coords[0], lon: coords[1], label: place, layer, people: []}
+      byKey[key].people.push(person)
+    })
+  })
+  places = Object.values(byKey)
+  unknownPlaces = [...unknown].sort()
 }
 
-async function buildMap() {
-  const svg = document.getElementById('world-svg')
-  svg.setAttribute('viewBox', `0 0 ${SVG_W} ${SVG_H}`)
-  const ocean = document.createElementNS('http://www.w3.org/2000/svg','rect')
-  ocean.setAttribute('width',SVG_W); ocean.setAttribute('height',SVG_H); ocean.setAttribute('class','ocean')
-  svg.appendChild(ocean)
-  const g = document.createElementNS('http://www.w3.org/2000/svg','g')
-  g.id = 'map-g'; svg.appendChild(g)
-
-  try {
-    const r = await fetch('data/world.geojson')
-    if (r.ok) {
-      const geoData = await r.json()
-      const proj = d3.geoMercator().scale(153).translate([SVG_W/2, SVG_H/1.5])
-      const path = d3.geoPath().projection(proj)
-      geoData.features.forEach(feature => {
-        const el = document.createElementNS('http://www.w3.org/2000/svg','path')
-        el.setAttribute('d', path(feature))
-        el.setAttribute('class','country')
-        g.appendChild(el)
-      })
-    } else { drawFallback(g) }
-  } catch(e) { drawFallback(g) }
-
-  ;['birth','live','death'].forEach(layer => {
-    const lg = document.createElementNS('http://www.w3.org/2000/svg','g')
-    lg.id = `layer-${layer}`; g.appendChild(lg)
+// Метки ближе 36 пикселей на текущем масштабе объединяются в один кружок
+function groupPlaces(list, project) {
+  const groups = []
+  list.forEach(place => {
+    const p = project(place)
+    const near = groups.find(g => Math.hypot(g.x - p.x, g.y - p.y) < 36)
+    if (near) near.places.push(place)
+    else groups.push({x: p.x, y: p.y, places: [place]})
   })
+  return groups
+}
+
+function markerElement(group) {
+  const layers = new Set(group.places.map(p => p.layer))
+  const persons = [...new Set(group.places.flatMap(p => p.people))]
+  const el = document.createElement('div')
+  el.className = 'family-marker'
+  el.style.background = layers.size === 1 ? getColor(group.places[0].layer) : getColor()
+  const initials = (persons[0].name || '?')[0] + (persons[0].surname || '?')[0]
+  if (persons.length > 1) el.textContent = persons.length
+  else if (persons[0].photo) {
+    const img = document.createElement('img')
+    img.onerror = () => { el.textContent = initials }
+    img.src = persons[0].photo
+    el.appendChild(img)
+  } else el.textContent = initials
+  return {el, persons}
+}
+
+function drawMarkers() {
+  markerLayer.clearLayers()
+  const zoom = map.getZoom()
+  const visible = places.filter(p => activeLayers[p.layer])
+  groupPlaces(visible, p => map.project([p.lat, p.lon], zoom)).forEach(group => {
+    const {el, persons} = markerElement(group)
+    const first = group.places[0]
+    const labels = [...new Set(group.places.map(p => p.label))]
+    const title = labels.length > 1 ? labels.length + ' мест' : labels[0]
+    const marker = L.marker([first.lat, first.lon], {
+      icon: L.divIcon({html: el, className: '', iconSize: [30, 30]}),
+      title,
+    }).addTo(markerLayer)
+
+    const show = e => persons.length === 1
+      ? showPopup(persons[0], first.layer, first.label, e.originalEvent)
+      : showCluster(persons, first.layer, getColor(first.layer), title, e.originalEvent)
+    marker.on('mouseover', show)
+    marker.on('mouseout', hidePopup)
+    marker.on('click', e => {
+      // Разные места в одном кружке — приближаем, чтобы они разошлись
+      const points = group.places.map(p => [p.lat, p.lon])
+      const spread = new Set(points.map(String)).size > 1
+      if (spread && map.getZoom() < 12) { hidePopup(); map.fitBounds(points, {padding: [60, 60], maxZoom: 12}) }
+      else show(e)
+    })
+  })
+}
+
+function showAll() {
+  const points = places.map(p => [p.lat, p.lon])
+  if (points.length) map.fitBounds(points, {padding: [50, 50], maxZoom: 8})
+  else map.setView([50, 60], 3)
+}
+
+function buildMap() {
+  map = L.map('leaflet-map', {zoomControl: false, worldCopyJump: true})
+  map.attributionControl.setPrefix(false)
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+  }).addTo(map)
+  markerLayer = L.layerGroup().addTo(map)
+  showAll()
+  map.on('zoomend', drawMarkers)
+  drawMarkers()
   document.getElementById('loading').style.display = 'none'
 }
 
-function drawFallback(g) {
-  [[35,-10,71,40],[35,40,80,180],[-35,-20,37,51],[15,-170,72,-50],[-55,-81,12,-35],[-47,113,-10,154]].forEach(([la1,lo1,la2,lo2]) => {
-    const proj = d3.geoMercator().scale(153).translate([SVG_W/2,SVG_H/1.5])
-    const [x1,y1] = proj([lo1,la2]), [x2,y2] = proj([lo2,la1])
-    const rect = document.createElementNS('http://www.w3.org/2000/svg','rect')
-    rect.setAttribute('x',x1); rect.setAttribute('y',y1)
-    rect.setAttribute('width',x2-x1); rect.setAttribute('height',y2-y1)
-    rect.setAttribute('class','country'); g.appendChild(rect)
-  })
-}
-
-function getColor(layer) { return {birth:'#4caf82',live:'#5b9bd5',death:'#cc4444'}[layer] }
-
-function buildMarkers() {
-  const places = {}
-  people.forEach(person => {
-    const events = []
-    if (person.events && person.events.length) {
-      person.events.forEach(ev => {
-        if (ev.place && (ev.type === 'birth' || ev.type === 'live' || ev.type === 'death')) {
-          events.push({ place: ev.place, layer: ev.type, lat: ev.lat, lng: ev.lng })
-        }
-      })
-    } else {
-      if (person.birthPlace) events.push({place: person.birthPlace, layer: 'birth'})
-      if (person.deathDate && person.birthPlace) events.push({place: person.birthPlace, layer: 'death'})
-    }
-    events.forEach(({place, layer, lat, lng}) => {
-      // Приоритет: сохранённые координаты → словарь
-      let coords = (lat != null && lng != null) ? [lat, lng] : resolveCoords(place)
-      if (!coords) return
-      const key = coords[0].toFixed(3) + ',' + coords[1].toFixed(3) + '_' + layer
-      if (!places[key]) places[key] = {lat:coords[0],lon:coords[1],label:place,layer,people:[]}
-      places[key].people.push(person)
-    })
-  })
-
-  ;['birth','live','death'].forEach(l => { document.getElementById(`layer-${l}`).innerHTML = '' })
-
-  Object.values(places).forEach(place => {
-    const lg = document.getElementById(`layer-${place.layer}`)
-    if (!lg) return
-    const [svgX, svgY] = worldToSvg(place.lat, place.lon)
-    const color = getColor(place.layer)
-    if (place.people.length === 1) drawMarker(lg, svgX, svgY, place.people[0], place.layer, color, place.label)
-    else drawCluster(lg, svgX, svgY, place.people, place.layer, color, place.label)
-  })
-
-  buildSidebar(places)
-}
-
-function drawMarker(g, x, y, person, layer, color, place) {
-  const el = document.createElementNS('http://www.w3.org/2000/svg','g')
-  el.setAttribute('class','map-marker')
-  el.setAttribute('transform',`translate(${x},${y})`)
-  el.dataset.ox = x; el.dataset.oy = y
-
-  const bg = document.createElementNS('http://www.w3.org/2000/svg','circle')
-  bg.setAttribute('r',10); bg.setAttribute('fill',color); bg.setAttribute('opacity','0.85')
-  bg.setAttribute('stroke','rgba(255,255,255,0.3)'); bg.setAttribute('stroke-width','1.5')
-  el.appendChild(bg)
-
-  if (person.photo) {
-    const clipId = `clip-${person.id}-${layer}`
-    const defs = g.querySelector('defs') || (() => { const d = document.createElementNS('http://www.w3.org/2000/svg','defs'); g.insertBefore(d,g.firstChild); return d })()
-    const clip = document.createElementNS('http://www.w3.org/2000/svg','clipPath')
-    clip.setAttribute('id',clipId)
-    const cc = document.createElementNS('http://www.w3.org/2000/svg','circle')
-    cc.setAttribute('r','10'); clip.appendChild(cc); defs.appendChild(clip)
-    const img = document.createElementNS('http://www.w3.org/2000/svg','image')
-    img.setAttribute('href',person.photo); img.setAttribute('x',-10); img.setAttribute('y',-10)
-    img.setAttribute('width',20); img.setAttribute('height',20)
-    img.setAttribute('clip-path',`url(#${clipId})`); el.appendChild(img)
-  } else {
-    const txt = document.createElementNS('http://www.w3.org/2000/svg','text')
-    txt.setAttribute('text-anchor','middle'); txt.setAttribute('dy','0.35em')
-    txt.setAttribute('fill','white'); txt.setAttribute('font-size','7')
-    txt.setAttribute('font-weight','bold'); txt.setAttribute('font-family','sans-serif')
-    txt.setAttribute('pointer-events','none')
-    txt.textContent = (person.name||'?')[0] + (person.surname||'?')[0]
-    el.appendChild(txt)
-  }
-
-  el.dataset.place = place
-  el.addEventListener('click', e => { e.stopPropagation(); showPopup(person, layer, place, e) })
-  el.addEventListener('mouseenter', e => showPopup(person, layer, place, e))
-  el.addEventListener('mouseleave', hidePopup)
-  g.appendChild(el)
-}
-
-function drawCluster(g, x, y, persons, layer, color, place) {
-  const el = document.createElementNS('http://www.w3.org/2000/svg','g')
-  el.setAttribute('class','cluster-circle')
-  el.setAttribute('transform',`translate(${x},${y})`)
-  el.dataset.ox = x; el.dataset.oy = y
-  const r = Math.min(8 + persons.length * 1.5, 18)
-  const bg = document.createElementNS('http://www.w3.org/2000/svg','circle')
-  bg.setAttribute('r',r); bg.setAttribute('fill',color); bg.setAttribute('opacity','0.82')
-  bg.setAttribute('stroke','rgba(255,255,255,0.3)'); bg.setAttribute('stroke-width','1.5')
-  const txt = document.createElementNS('http://www.w3.org/2000/svg','text')
-  txt.setAttribute('text-anchor','middle'); txt.setAttribute('dy','0.35em')
-  txt.setAttribute('fill','white'); txt.setAttribute('font-size',Math.max(7,r*0.7))
-  txt.setAttribute('font-weight','bold'); txt.setAttribute('font-family','sans-serif')
-  txt.setAttribute('pointer-events','none'); txt.textContent = persons.length
-  el.appendChild(bg); el.appendChild(txt)
-  el.dataset.place = place
-  el.addEventListener('click', e => { e.stopPropagation(); showCluster(persons, layer, color, place, e) })
-  g.appendChild(el)
-}
-
-let popupTimer = null
 function showPopup(person, layer, place, e) {
   clearTimeout(popupTimer)
   const popup = document.getElementById('person-popup')
@@ -462,21 +415,21 @@ function showPopup(person, layer, place, e) {
       ${person.deathDate ? `<div>Ум. <span>${escapeHtml(person.deathDate)}</span></div>` : ''}
     </div>
     <div class="popup-events">
-      ${person.birthPlace ? `<div class="popup-event"><span class="ev-dot" style="background:var(--birth)"></span><span style="color:var(--text-muted)">Родился:</span> ${escapeHtml(person.birthPlace)}</div>` : ''}
-      ${person.deathDate && person.birthPlace ? `<div class="popup-event"><span class="ev-dot" style="background:var(--death)"></span><span style="color:var(--text-muted)">Умер:</span> ${escapeHtml(person.birthPlace)}</div>` : ''}
+      <div class="popup-event"><span class="ev-dot" style="background:${getColor(layer)}"></span>${escapeHtml(place)}</div>
     </div>
   </div>`
   positionPopup(popup, e); popup.classList.add('visible')
 }
 
 function showCluster(persons, layer, color, place, e) {
+  clearTimeout(popupTimer)
   const popup = document.getElementById('person-popup')
   popup.innerHTML = `<div class="popup-body">
     <div class="popup-name" style="color:${color}">${escapeHtml(place)}</div>
     <div class="popup-meta" style="margin-bottom:8px">${persons.length} человек</div>
     <div class="popup-events">
-      ${persons.slice(0,6).map(p=>`<div class="popup-event"><span class="ev-dot" style="background:${color}"></span>${escapeHtml(p.name)} ${escapeHtml(p.surname)}</div>`).join('')}
-      ${persons.length > 6 ? `<div style="color:var(--text-muted);font-size:0.75rem;margin-top:4px">ещё ${persons.length-6}...</div>` : ''}
+      ${persons.slice(0,12).map(p=>`<div class="popup-event"><span class="ev-dot" style="background:${color}"></span>${escapeHtml(p.name)} ${escapeHtml(p.surname)}</div>`).join('')}
+      ${persons.length > 12 ? `<div style="color:var(--text-muted);font-size:0.75rem;margin-top:4px">ещё ${persons.length-12}...</div>` : ''}
     </div>
   </div>`
   positionPopup(popup, e); popup.classList.add('visible')
@@ -484,25 +437,25 @@ function showCluster(persons, layer, color, place, e) {
 
 function positionPopup(popup, e) {
   if (window.innerWidth <= 768) return // на мобиле позиционируется через CSS
-  const pw=230,ph=260
+  const pw=230, ph=popup.offsetHeight || 260
   let left=e.clientX+14, top=e.clientY-60
   if(left+pw>window.innerWidth-10) left=e.clientX-pw-14
-  if(top<8) top=8
   if(top+ph>window.innerHeight-8) top=window.innerHeight-ph-8
+  if(top<8) top=8
   popup.style.left=left+'px'; popup.style.top=top+'px'
 }
 function hidePopup() { popupTimer = setTimeout(() => document.getElementById('person-popup').classList.remove('visible'), 200) }
 document.getElementById('person-popup').addEventListener('mouseenter', () => clearTimeout(popupTimer))
 document.getElementById('person-popup').addEventListener('mouseleave', hidePopup)
 
-function buildSidebar(places) {
+function buildSidebar() {
   const byCountry = {}
-  Object.values(places).forEach(place => {
+  places.forEach(place => {
     const country = guessCountry(place.label)
     if (!byCountry[country]) byCountry[country] = []
     if (!byCountry[country].find(p => p.label === place.label)) byCountry[country].push(place)
   })
-  document.getElementById('sidebar-list').innerHTML = Object.entries(byCountry).sort((a,b)=>a[0].localeCompare(b[0])).map(([country,cPlaces]) => `
+  const found = Object.entries(byCountry).sort((a,b)=>a[0].localeCompare(b[0])).map(([country,cPlaces]) => `
     <div class="place-group">
       <div class="place-group-title">${country}</div>
       ${cPlaces.map(place => `<div class="place-item" onclick="focusPlace(${Number(place.lat)},${Number(place.lon)})">
@@ -511,6 +464,11 @@ function buildSidebar(places) {
         <span class="place-cnt">${place.people.length}</span>
       </div>`).join('')}
     </div>`).join('')
+  const lost = unknownPlaces.length ? `<div class="place-group">
+      <div class="place-group-title">❔ Нет на карте</div>
+      ${unknownPlaces.map(label => `<div class="place-item"><span class="place-name">${escapeHtml(label)}</span></div>`).join('')}
+    </div>` : ''
+  document.getElementById('sidebar-list').innerHTML = found + lost
 }
 
 function guessCountry(place) {
@@ -525,16 +483,7 @@ function guessCountry(place) {
 }
 
 function focusPlace(lat, lon) {
-  const [x,y] = worldToSvg(lat,lon)
-  const wrap = document.getElementById('map-wrap')
-  const svgEl = document.getElementById('world-svg')
-  const r = svgEl.getBoundingClientRect()
-  const scaleX = r.width / SVG_W, scaleY = r.height / SVG_H
-  transform.k = Math.max(transform.k, 4)
-  // x/y — SVG-единицы; переводим в экранные пиксели для хранения в transform
-  transform.x = wrap.clientWidth  / 2 - x * transform.k * scaleX
-  transform.y = wrap.clientHeight / 2 - y * transform.k * scaleY
-  applyTransform()
+  map.setView([lat, lon], 11)
   // На мобиле закрываем sidebar после выбора места
   if (window.innerWidth <= 768) {
     document.getElementById('map-sidebar').classList.remove('open')
@@ -547,178 +496,19 @@ function toggleLayer(layer) {
   document.querySelectorAll(`[data-layer="${layer}"]`).forEach(btn => {
     btn.classList.toggle('off', !activeLayers[layer])
   })
-  // Перерисовываем HTML overlay — он фильтрует по activeLayers
-  syncMarkerOverlay()
+  drawMarkers()
 }
 
-// ── Touch / mouse events ───────────────────────────────────────────────────
-const mapWrap = document.getElementById('map-wrap')
-mapWrap.addEventListener('mousedown', e => { isDragging=true; dragStart={x:e.clientX-transform.x,y:e.clientY-transform.y}; e.preventDefault() })
-mapWrap.addEventListener('mousemove', e => { if(!isDragging) return; transform.x=e.clientX-dragStart.x; transform.y=e.clientY-dragStart.y; applyTransform() })
-mapWrap.addEventListener('mouseup', ()=>{ isDragging=false })
-mapWrap.addEventListener('mouseleave', ()=>{ isDragging=false })
-mapWrap.addEventListener('wheel', e => {
-  e.preventDefault()
-  const rect=mapWrap.getBoundingClientRect(), mx=e.clientX-rect.left, my=e.clientY-rect.top
-  const delta=e.deltaY<0?1.15:0.87
-  const nk=Math.max(0.5,Math.min(12,transform.k*delta))
-  transform.x=mx-(mx-transform.x)*(nk/transform.k)
-  transform.y=my-(my-transform.y)*(nk/transform.k)
-  transform.k=nk; applyTransform()
-}, {passive:false})
-
-// Touch support
-let lastTouchDist = null
-mapWrap.addEventListener('touchstart', e => {
-  if (e.touches.length === 1) {
-    isDragging = true
-    dragStart = {x: e.touches[0].clientX - transform.x, y: e.touches[0].clientY - transform.y}
-  } else if (e.touches.length === 2) {
-    isDragging = false
-    lastTouchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY)
-  }
-}, {passive:true})
-mapWrap.addEventListener('touchmove', e => {
-  if (e.touches.length === 1 && isDragging) {
-    transform.x = e.touches[0].clientX - dragStart.x
-    transform.y = e.touches[0].clientY - dragStart.y
-    applyTransform()
-  } else if (e.touches.length === 2 && lastTouchDist) {
-    const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY)
-    const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2
-    const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2
-    const rect = mapWrap.getBoundingClientRect()
-    const mx = cx - rect.left, my = cy - rect.top
-    const delta = dist / lastTouchDist
-    const nk = Math.max(0.5, Math.min(12, transform.k * delta))
-    transform.x = mx - (mx - transform.x) * (nk / transform.k)
-    transform.y = my - (my - transform.y) * (nk / transform.k)
-    transform.k = nk
-    lastTouchDist = dist
-    applyTransform()
-  }
-  e.preventDefault()
-}, {passive:false})
-mapWrap.addEventListener('touchend', () => { isDragging = false; lastTouchDist = null })
-
-function applyTransform() {
-  const svgEl = document.getElementById('world-svg')
-  const r = svgEl.getBoundingClientRect()
-  const sx = r.width / SVG_W, sy = r.height / SVG_H
-  // transform.x/y хранятся в экранных пикселях; SVG ждёт значений в своих единицах
-  document.getElementById('map-g').setAttribute('transform',
-    `translate(${transform.x / sx},${transform.y / sy}) scale(${transform.k})`)
-  requestAnimationFrame(syncMarkerOverlay)
-}
-
-function syncMarkerOverlay() {
-  const wrap = document.getElementById('map-wrap')
-  let overlay = document.getElementById('marker-overlay')
-  if (!overlay) {
-    overlay = document.createElement('div')
-    overlay.id = 'marker-overlay'
-    overlay.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;'
-    wrap.appendChild(overlay)
-  }
-
-  const markerData = []
-  document.querySelectorAll('#map-g .map-marker, #map-g .cluster-circle').forEach(el => {
-    // Определяем слой по id родительской группы: layer-birth, layer-live, layer-death
-    const parentId = el.parentElement?.id || ''
-    const layer = parentId.replace('layer-', '')
-    // Пропускаем маркеры скрытых слоёв
-    if (layer && activeLayers[layer] === false) return
-
-    const ox = parseFloat(el.dataset.ox), oy = parseFloat(el.dataset.oy)
-    if (isNaN(ox) || isNaN(oy)) return
-    const svg = document.getElementById('world-svg')
-    const svgRect = svg.getBoundingClientRect()
-    const scaleX = svgRect.width / 960, scaleY = svgRect.height / 500
-    const sx = ox * transform.k * scaleX + transform.x
-    const sy = oy * transform.k * scaleY + transform.y
-    markerData.push({ el, ox, oy, sx, sy })
-  })
-
-  const R = 14
-  for (let iter = 0; iter < 40; iter++) {
-    let moved = false
-    for (let i = 0; i < markerData.length; i++) {
-      for (let j = i + 1; j < markerData.length; j++) {
-        const a = markerData[i], b = markerData[j]
-        const dx = b.sx - a.sx, dy = b.sy - a.sy
-        const dist = Math.sqrt(dx*dx + dy*dy)
-        const minD = R * 2.2
-        if (dist < minD && dist > 0.001) {
-          const push = (minD - dist) / 2
-          const nx = dx/dist, ny = dy/dist
-          a.sx -= nx*push; a.sy -= ny*push
-          b.sx += nx*push; b.sy += ny*push
-          moved = true
-        }
-      }
-    }
-    if (!moved) break
-  }
-
-  document.querySelectorAll('#map-g .map-marker, #map-g .cluster-circle').forEach(el => { el.style.display = 'none' })
-
-  overlay.innerHTML = ''
-  markerData.forEach(({ el, sx, sy }) => {
-    const circle = el.querySelector('circle')
-    const fill = circle ? circle.getAttribute('fill') : '#999'
-    const img = el.querySelector('image')
-    const txt = el.querySelector('text')
-    const count = txt ? txt.textContent : ''
-
-    const div = document.createElement('div')
-    div.style.cssText = `position:absolute;left:${sx}px;top:${sy}px;transform:translate(-50%,-50%);
-      width:28px;height:28px;border-radius:50%;background:${fill};
-      border:2px solid rgba(255,255,255,0.35);
-      display:flex;align-items:center;justify-content:center;
-      font-size:10px;font-weight:bold;color:white;font-family:sans-serif;
-      cursor:pointer;pointer-events:auto;overflow:hidden;
-      box-shadow:0 2px 6px rgba(0,0,0,0.4);`
-
-    if (img) {
-      const href = img.getAttribute('href')
-      const photo = document.createElement('img')
-      photo.style.cssText = 'width:100%;height:100%;object-fit:cover;'
-      photo.onerror = () => { div.textContent = count || '?' }
-      photo.src = href
-      div.appendChild(photo)
-    } else {
-      div.textContent = count || '?'
-    }
-
-    const label = document.createElement('div')
-    label.textContent = el.dataset.place || ''
-    label.style.cssText = `position:absolute;top:32px;left:50%;transform:translateX(-50%);
-      white-space:nowrap;background:rgba(20,12,4,0.82);color:#e8d5a3;
-      font-size:10px;font-family:'Crimson Pro',Georgia,serif;
-      padding:2px 6px;border-radius:4px;border:1px solid rgba(201,169,110,0.3);
-      pointer-events:none;opacity:0;transition:opacity 0.15s;`
-    div.appendChild(label)
-
-    div.addEventListener('mouseenter', e => { label.style.opacity='1'; el.dispatchEvent(new MouseEvent('mouseenter',{clientX:e.clientX,clientY:e.clientY})) })
-    div.addEventListener('mouseleave', e => { label.style.opacity='0'; el.dispatchEvent(new MouseEvent('mouseleave',{})) })
-    div.addEventListener('click', e => { e.stopPropagation(); el.dispatchEvent(new MouseEvent('click',{clientX:e.clientX,clientY:e.clientY,bubbles:false})) })
-    // Touch tap
-    div.addEventListener('touchend', e => { e.preventDefault(); e.stopPropagation(); el.dispatchEvent(new MouseEvent('click',{clientX:e.changedTouches[0].clientX,clientY:e.changedTouches[0].clientY,bubbles:false})) })
-
-    overlay.appendChild(div)
-  })
-}
-
-function zoomIn()  { const cx=mapWrap.clientWidth/2,cy=mapWrap.clientHeight/2,nk=Math.min(12,transform.k*1.3); transform.x=cx-(cx-transform.x)*(nk/transform.k); transform.y=cy-(cy-transform.y)*(nk/transform.k); transform.k=nk; applyTransform() }
-function zoomOut() { const cx=mapWrap.clientWidth/2,cy=mapWrap.clientHeight/2,nk=Math.max(0.5,transform.k/1.3); transform.x=cx-(cx-transform.x)*(nk/transform.k); transform.y=cy-(cy-transform.y)*(nk/transform.k); transform.k=nk; applyTransform() }
-function zoomReset() { transform={x:0,y:0,k:1}; applyTransform() }
+function zoomIn()  { map.zoomIn() }
+function zoomOut() { map.zoomOut() }
+function zoomReset() { showAll() }
 
 document.getElementById('place-search').addEventListener('input', function() {
   const q=this.value.toLowerCase()
   document.querySelectorAll('.place-item').forEach(item => { item.style.display=item.querySelector('.place-name').textContent.toLowerCase().includes(q)?'':'none' })
 })
 
-async function init() { await loadData(); await buildMap(); buildMarkers() }
+async function init() { await loadData(); buildPlaces(); buildSidebar(); buildMap() }
 init()
 </script>
 </body>
