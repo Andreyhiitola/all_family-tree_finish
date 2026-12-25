@@ -473,13 +473,13 @@ function buildSidebar() {
 
 function guessCountry(place) {
   const p = place.toLowerCase()
-  if (p.includes('харьков')||p.includes('украин')) return '🇺🇦 Украина'
-  if (p.includes('алма')||p.includes('балхаш')||p.includes('текели')||p.includes('казах')||p.includes('космос')||p.includes('джанашар')||p.includes('талды')) return '🇰🇿 Казахстан'
-  if (p.includes('петербург')||p.includes('москва')||p.includes('россия')||p.includes('челябинск')||p.includes('вышег')) return '🇷🇺 Россия'
-  if (p.includes('белорус')||p.includes('минск')) return '🇧🇾 Беларусь'
-  if (p.includes('итал')||p.includes('рим')) return '🇮🇹 Италия'
-  if (p.includes('нью-йорк')||p.includes('сша')||p.includes('америк')) return '🇺🇸 США'
-  return '🌍 Другие'
+  if (p.includes('харьков')||p.includes('украин')) return 'Украина'
+  if (p.includes('алма')||p.includes('балхаш')||p.includes('текели')||p.includes('казах')||p.includes('космос')||p.includes('джанашар')||p.includes('талды')) return 'Казахстан'
+  if (p.includes('петербург')||p.includes('москва')||p.includes('россия')||p.includes('челябинск')||p.includes('вышег')) return 'Россия'
+  if (p.includes('белорус')||p.includes('минск')) return 'Беларусь'
+  if (p.includes('итал')||p.includes('рим')) return 'Италия'
+  if (p.includes('нью-йорк')||p.includes('сша')||p.includes('америк')) return 'США'
+  return 'Другие'
 }
 
 function focusPlace(lat, lon) {
