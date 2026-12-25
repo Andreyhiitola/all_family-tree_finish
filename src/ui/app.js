@@ -163,6 +163,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     details.querySelector('[data-field="birthDate"]').textContent = person.birthDate || '-'
     details.querySelector('[data-field="deathDate"]').textContent = person.deathDate || '-'
     details.querySelector('[data-field="birthPlace"]').textContent = person.birthPlace || '-'
+    details.querySelector('[data-field="livePlace"]').textContent = person.events?.find(e => e.type === 'live')?.place || '-'
     details.querySelector('[data-field="biography"]').textContent = person.biography || '-'
     
     const editBtn = document.getElementById('edit-person')

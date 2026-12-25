@@ -59,6 +59,8 @@
         </div>
       </div>
 
+      <a href="map.html" class="hdr-btn" target="_blank">🗺 Карта</a>
+
       <!-- Экспорт -->
       <div class="hdr-dropdown">
         <button class="hdr-btn hdr-drop-trigger">📤 Экспорт</button>
@@ -112,6 +114,7 @@
         <p><strong>Родился:</strong> <span data-field="birthDate"></span></p>
         <p><strong>Умер:</strong> <span data-field="deathDate"></span></p>
         <p><strong>Место:</strong> <span data-field="birthPlace"></span></p>
+        <p><strong>Живёт в:</strong> <span data-field="livePlace"></span></p>
         <p><strong>Биография:</strong> <span data-field="biography"></span></p>
 
         <div class="person-actions">
@@ -171,9 +174,9 @@
           <input type="hidden" id="form-birthLng">
         </div>
         <div class="form-row">
-          <label>Место проживания:</label>
+          <label>Живёт в (город):</label>
           <div class="place-input-wrap">
-            <input type="text" id="form-livePlace" placeholder="Город где жил/живёт">
+            <input type="text" id="form-livePlace" placeholder="Например: Алматы">
             <button type="button" class="btn-geocode" data-target="live" title="Определить координаты">📍</button>
           </div>
           <input type="hidden" id="form-liveLat">

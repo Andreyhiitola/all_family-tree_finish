@@ -51,10 +51,13 @@ async function importExcelToPeople(file) {
             
             photo: row['Фото'] || row['photo'] || '',  // 👈 Аватар
             photos: photosArray,  // 👈 Массив фото для галереи
+            events: [['live', row['Живёт в']], ['death', row['Место смерти']]]
+              .filter(([, place]) => place)
+              .map(([type, place]) => ({ type, place: String(place).trim(), date: '' })),
 
-            fatherId: toId(row['ID отца'] || row['fatherId']),
-            motherId: toId(row['ID матери'] || row['motherId']),
-            spouseId: toId(row['ID супруга'] || row['spouseId'])
+            fatherId: toId(row['ID_отца'] || row['ID отца'] || row['fatherId']),
+            motherId: toId(row['ID_матери'] || row['ID матери'] || row['motherId']),
+            spouseId: toId(row['ID_супруга'] || row['ID супруга'] || row['spouseId'])
           }
         }).filter(p => p.id && p.id > 0)
 

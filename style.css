@@ -176,6 +176,7 @@ body {
 
 .hdr-btn:hover  { background: rgba(255,255,255,0.22); border-color: rgba(255,255,255,0.5); transform: translateY(-1px); }
 .hdr-btn:active { transform: translateY(0); }
+a.hdr-btn { text-decoration: none; white-space: nowrap; }
 
 .hdr-btn--icon { padding: 6px 10px; font-size: 1rem; }
 
