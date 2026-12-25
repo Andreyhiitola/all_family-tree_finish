@@ -11,18 +11,18 @@ interface Person {
   gender: 'M' | 'F'
 
   // Даты
-  birthDate: string         // YYYY-MM-DD
-  deathDate: string         // YYYY-MM-DD, пусто если жив
+  birthDate: string         // YYYY-MM-DD или только год
+  deathDate: string         // так же; пусто, если жив
 
   // Места
   birthPlace: string
-  livePlace: string         // текущее место проживания
-
-  // Координаты для карты
-  birthLat: number | null
-  birthLng: number | null
-  liveLat: number | null
-  liveLng: number | null
+  events: {                 // проживание, смерть и координаты мест
+    type: 'birth' | 'live' | 'past' | 'death'   // live — сейчас, past — раньше
+    place: string
+    date?: string
+    lat?: number
+    lng?: number
+  }[]
 
   // Медиа
   photo: string             // путь к аватарке
@@ -56,7 +56,7 @@ interface MarriageNode {
 
 | Ключ | Тип | Описание |
 |------|-----|---------|
-| `family_tree_data` | `Person[]` JSON | Основные данные — все люди |
+| `familyTreeData` | `Person[]` JSON | Основные данные — все люди |
 | `github_token` | string | GitHub Personal Access Token |
 
 **SessionStorage:**
@@ -68,7 +68,7 @@ interface MarriageNode {
 
 ## Файл people.json
 
-`data/people.json` — резервная копия на диске (не используется напрямую в рантайме). Основной источник — LocalStorage. При GitHub Sync именно этот файл обновляется в репозитории.
+`data/people.json` читается, когда в браузере нет сохранённой копии или сменилась версия (`currentVersion` в `DataManager.js`). Иначе берётся копия из LocalStorage, поэтому правки файла на уже открывавшем дерево устройстве не видны. **Смена версии стирает несохранённые правки в браузере** — сначала выгрузить JSON.
 
 ## Автогеокодинг через Nominatim
 
