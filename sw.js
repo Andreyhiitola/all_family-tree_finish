@@ -1,4 +1,6 @@
-const CACHE_NAME = 'family-tree-v1';
+const CACHE_PREFIX = 'family-tree-';
+const CACHE_NAME = CACHE_PREFIX + 'v2';
+const NETWORK_TIMEOUT = 3000; // мс
 
 // Все файлы приложения для кэширования
 const ASSETS = [
@@ -16,6 +18,7 @@ const ASSETS = [
   './src/core/TreeVisualizer.js',
   './src/utils/importExcel.js',
   './src/utils/exportExcel.js',
+  './src/utils/exportTree.js',
   './src/auth.js',
   './src/utils/notifications.js',
   './src/ui/forms.js',
@@ -27,6 +30,7 @@ const ASSETS = [
   './src/ui/TreeDock.js',
   './src/ui/app.js',
   './data/people.json',
+  './data/world.geojson',
   './map.html',
 ];
 
@@ -37,7 +41,7 @@ self.addEventListener('install', event => {
       console.log('📦 SW: кэшируем файлы...');
       // Кэшируем каждый файл отдельно, чтобы ошибка одного не блокировала остальные
       return Promise.allSettled(
-        ASSETS.map(url => cache.add(url).catch(err => {
+        ASSETS.map(url => cache.add(new Request(url, { cache: 'reload' })).catch(err => {
           console.warn('⚠️ SW: не удалось кэшировать:', url, err.message);
         }))
       );
@@ -53,7 +57,8 @@ self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys =>
       Promise.all(
-        keys.filter(key => key !== CACHE_NAME).map(key => {
+        // на github.io кэши общие для всех проектов: чужие не трогаем
+        keys.filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME).map(key => {
           console.log('🗑️ SW: удаляем старый кэш:', key);
           return caches.delete(key);
         })
@@ -65,42 +70,43 @@ self.addEventListener('activate', event => {
   );
 });
 
-// Fetch — стратегия: сначала сеть, при ошибке — кэш
+// Свой код и данные — сначала сеть, при сбое или долгом ответе кэш
+async function networkFirst(event) {
+  // Ключ без ?v=…: одна копия на файл, офлайн находится при любых параметрах
+  const url = new URL(event.request.url);
+  const key = url.origin + url.pathname;
+  const cache = await caches.open(CACHE_NAME);
+  const cached = await cache.match(key);
+  const network = fetch(event.request, { cache: 'no-cache' }).then(async response => {
+    if (response.ok && !response.redirected) await cache.put(key, response.clone()).catch(() => {});
+    return response;
+  });
+  if (!cached) return network;
+  // После таймаута даём сети догрузиться и обновить кэш
+  event.waitUntil(network.catch(() => {}));
+  const timeout = new Promise(done => setTimeout(done, NETWORK_TIMEOUT, cached));
+  return Promise.race([network.catch(() => cached), timeout]);
+}
+
+async function cacheFirst(request) {
+  const cache = await caches.open(CACHE_NAME);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.ok) await cache.put(request, response.clone()).catch(() => {});
+  return response;
+}
+
 self.addEventListener('fetch', event => {
-  // Пропускаем не-GET запросы и chrome-extension
   if (event.request.method !== 'GET') return;
-  if (event.request.url.startsWith('chrome-extension://')) return;
+  const url = new URL(event.request.url);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+  // Запросы с токеном не перехватываем и не сохраняем
+  if (url.hostname === 'api.github.com') return;
 
-  // Для data/people.json — Network First (данные могут меняться)
-  if (event.request.url.includes('people.json') || event.request.url.includes('github.com')) {
-    event.respondWith(
-      fetch(event.request)
-        .then(response => {
-          // Кэшируем свежий ответ
-          if (response.ok) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-          }
-          return response;
-        })
-        .catch(() => caches.match(event.request))
-    );
-    return;
-  }
-
-  // Для всего остального — Cache First (быстро + офлайн)
-  event.respondWith(
-    caches.match(event.request).then(cached => {
-      if (cached) return cached;
-      return fetch(event.request).then(response => {
-        if (response.ok) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
-        }
-        return response;
-      });
-    })
-  );
+  event.respondWith(url.origin === self.location.origin
+    ? networkFirst(event)
+    : cacheFirst(event.request));
 });
 
 // Сообщение от приложения — принудительное обновление кэша
