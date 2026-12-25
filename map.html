@@ -496,6 +496,19 @@ function guessCountry(place) {
   return 'Другие'
 }
 
+// Переход из профиля: map.html?person=ID&show=birth|death — показать это место
+function showLinked() {
+  const params = new URLSearchParams(location.search)
+  const id = params.get('person'), layer = params.get('show')
+  if (!id) return
+  const place = places.find(p => p.layer === layer && p.people.some(x => String(x.id) === id))
+  if (!place) { alert('Это место пока не найдено на карте. Проверьте название города в карточке человека.'); return }
+  map.setView([place.lat, place.lon], 11, {animate: false})
+  const box = document.getElementById('leaflet-map').getBoundingClientRect()
+  const person = place.people.find(x => String(x.id) === id)
+  showPopup(person, layer, place.label, {clientX: box.left + box.width / 2, clientY: box.top + box.height / 2})
+}
+
 function focusPlace(lat, lon) {
   map.setView([lat, lon], 11)
   // На мобиле закрываем sidebar после выбора места
@@ -522,7 +535,7 @@ document.getElementById('place-search').addEventListener('input', function() {
   document.querySelectorAll('.place-item').forEach(item => { item.style.display=item.querySelector('.place-name').textContent.toLowerCase().includes(q)?'':'none' })
 })
 
-async function init() { await loadData(); buildPlaces(); buildSidebar(); buildMap() }
+async function init() { await loadData(); buildPlaces(); buildSidebar(); buildMap(); showLinked() }
 init()
 </script>
 </body>

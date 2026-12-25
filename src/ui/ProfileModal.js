@@ -66,6 +66,10 @@ class ProfileModal {
                                     <span class="profile-label">Дата смерти:</span>
                                     <span id="profile-deathdate" class="profile-value"></span>
                                 </div>
+                                <div id="profile-deathplace-container" class="profile-info-item">
+                                    <span class="profile-label">Место смерти:</span>
+                                    <span id="profile-deathplace" class="profile-value"></span>
+                                </div>
                                 <div class="profile-info-item full-width">
                                     <span class="profile-label">Биография:</span>
                                     <p id="profile-bio" class="profile-value"></p>
@@ -304,7 +308,7 @@ class ProfileModal {
 
         const birthplaceEl = document.getElementById('profile-birthplace');
         if (birthplaceEl) {
-            birthplaceEl.textContent = person.birthPlace || 'Не указано';
+            birthplaceEl.textContent = this.getPlace(person, 'birth') || 'Не указано';
         }
 
         const deathdateEl = document.getElementById('profile-deathdate');
@@ -324,6 +328,19 @@ class ProfileModal {
             }
         }
 
+        // Место смерти показываем только у умерших
+        const deathPlace = this.getPlace(person, 'death');
+        const deathplaceEl = document.getElementById('profile-deathplace');
+        const deathplaceContainer = document.getElementById('profile-deathplace-container');
+        if (deathplaceEl) deathplaceEl.textContent = deathPlace || 'Не указано';
+        if (deathplaceContainer) {
+            deathplaceContainer.style.display = person.deathDate || deathPlace ? 'flex' : 'none';
+        }
+
+        // Клик по дате или месту открывает это место на карте
+        this.linkToMap(person, 'birth', [birthEl, birthdateEl, birthplaceEl]);
+        this.linkToMap(person, 'death', [deathEl, deathdateEl, deathplaceEl]);
+
         const bioEl = document.getElementById('profile-bio');
         if (bioEl) {
             bioEl.textContent = person.biography || 'Биография не указана';
@@ -334,6 +351,27 @@ class ProfileModal {
 
         // Заполняем галерею
         this.fillGallery(person);
+    }
+
+    getPlace(person, type) {
+        const event = (person.events || []).find(ev => ev.type === type && ev.place);
+        return event?.place || (type === 'birth' ? person.birthPlace : '') || '';
+    }
+
+    linkToMap(person, type, elements) {
+        const place = this.getPlace(person, type);
+        const what = type === 'birth' ? 'рождения' : 'смерти';
+        elements.filter(Boolean).forEach(el => {
+            el.classList.add('profile-map-link');
+            el.title = place ? `Показать на карте: ${place}` : `Место ${what} не указано`;
+            el.onclick = () => {
+                if (place) {
+                    location.href = `map.html?person=${encodeURIComponent(person.id)}&show=${type}`;
+                } else {
+                    showNotification(`Место ${what} не указано. Впишите его через «Редактировать»`, 'error');
+                }
+            };
+        });
     }
 
     fillFamilySection(person) {

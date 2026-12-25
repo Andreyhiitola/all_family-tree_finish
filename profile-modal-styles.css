@@ -197,6 +197,12 @@
     color: #333;
 }
 
+.profile-map-link {
+    cursor: pointer;
+    text-decoration: underline dotted;
+    text-underline-offset: 4px;
+}
+
 /* Секция семьи */
 .profile-family-section {
     max-height: 500px;
