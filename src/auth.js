@@ -154,13 +154,13 @@ window.logout = function() {
 // Показать/скрыть кнопку добавления в зависимости от авторизации
 function toggleAddButton() {
   const addBtn = document.getElementById('add-person');
-  if (!addBtn) return;
-  
-  if (window.isAuthorized()) {
-    addBtn.style.display = 'inline-block';
-  } else {
-    addBtn.style.display = 'none';
-  }
+  if (addBtn) addBtn.style.display = window.isAuthorized() ? 'inline-block' : 'none';
+
+  // Настройки и экспорт видны только после входа по токену
+  const show = !!window.isAuthorized();
+  document.querySelectorAll('.auth-only').forEach(el => {
+    el.style.display = show ? '' : 'none';
+  });
 }
 
 // Вызываем при загрузке страницы
